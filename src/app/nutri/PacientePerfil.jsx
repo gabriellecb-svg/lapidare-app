@@ -17,6 +17,7 @@ import Suplementacao from './_Suplementacao.jsx';
 import Habitos from './_Habitos.jsx';
 import Anamnese from './_Anamnese.jsx';
 import { ManipuladosPaciente } from './Manipulados.jsx';
+import PlanoManual, { imprimirPlano } from './_PlanoManual.jsx';
 import DicaJSON from '../../components/DicaJSON.jsx';
 
 export default function PacientePerfil() {
@@ -297,7 +298,7 @@ export default function PacientePerfil() {
       {tab === 'suplementacao' && <Suplementacao pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'manipulados' && <ManipuladosPaciente pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'habitos' && <Habitos pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
-      {tab === 'plano' && <PublicarPlano pacienteId={paciente.id} nutriId={user.id} />}
+      {tab === 'plano' && <PublicarPlano pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'substituicoes' && <PublicarSubstituicoes pacienteId={paciente.id} nutriId={user.id} />}
       {tab === 'compras' && <PublicarLista pacienteId={paciente.id} nutriId={user.id} />}
       {tab === 'prescricoes' && <EnviarPrescricao pacienteId={paciente.id} nutriId={user.id} />}
@@ -718,7 +719,10 @@ function RegistrarAvaliacao({ pacienteId, nutriId }) {
 /* ============================================================
    PUBLICAR PLANO
    ============================================================ */
-function PublicarPlano({ pacienteId, nutriId }) {
+function PublicarPlano({ pacienteId, nutriId, pacienteNome }) {
+  const { profile } = useSession();
+  const [modo, setModo] = useState('manual');
+  const [base, setBase] = useState({ n: 0, plano: null }); // plano aberto para editar
   const [historico, setHistorico] = useState([]);
   const [json, setJson] = useState('');
   const [validade, setValidade] = useState('');
@@ -806,10 +810,21 @@ function PublicarPlano({ pacienteId, nutriId }) {
         <div className="card-header">
           <div>
             <div className="card-title">Publicar novo plano alimentar</div>
-            <div className="card-sub">Cole o JSON da Skill 6 OU anexe um PDF — pelo menos um dos dois</div>
+            <div className="card-sub">{modo === 'manual' ? 'Monte refeição por refeição, com os valores da tabela TACO' : 'Cole o JSON da Skill 6 OU anexe um PDF — pelo menos um dos dois'}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button className={modo === 'manual' ? 'btn' : 'btn-outline'} aria-pressed={modo === 'manual'} onClick={() => setModo('manual')}>Montar aqui</button>
+            <button className={modo === 'json' ? 'btn' : 'btn-outline'} aria-pressed={modo === 'json'} onClick={() => setModo('json')}>JSON ou PDF</button>
           </div>
         </div>
-        <div className="card-body">
+        {modo === 'manual' && (
+          <div className="card-body">
+            <PlanoManual key={base.n} pacienteId={pacienteId} nutriId={nutriId} inicial={base.plano}
+              onPublicado={() => { setBase({ n: base.n + 1, plano: null }); setFeedback({ tipo: 'ok', msg: 'Plano publicado! A paciente verá agora.' }); carregar(); }} />
+            {feedback && <FeedbackInline f={feedback} />}
+          </div>
+        )}
+        {modo === 'json' && <div className="card-body">
           <label className="field-label">JSON do plano (opcional se anexar PDF)</label>
           <textarea
             value={json}
@@ -842,7 +857,7 @@ function PublicarPlano({ pacienteId, nutriId }) {
           </div>
 
           {feedback && <FeedbackInline f={feedback} />}
-        </div>
+        </div>}
       </div>
 
       <HistoricoLista
@@ -853,7 +868,7 @@ function PublicarPlano({ pacienteId, nutriId }) {
           <>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, fontWeight: 500 }}>
-                {p.dados?.macros?.kcal ? `${p.dados.macros.kcal} kcal · ` : ''}
+                {(p.dados?.macros?.kcal ?? p.dados?.calculo?.kcal) ? `${p.dados.macros?.kcal ?? p.dados.calculo.kcal} kcal · ` : ''}
                 {p.dados?.refeicoes?.length ?? 0} refeições
               </div>
               <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
@@ -861,6 +876,20 @@ function PublicarPlano({ pacienteId, nutriId }) {
                 {p.validade && ` · válido até ${dataBR(p.validade)}`}
               </div>
             </div>
+            {p.dados?.refeicoes?.length > 0 && (
+              <>
+                <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px' }}
+                  onClick={() => {
+                    if (!window.confirm('Abrir este plano no editor? Ele substitui o rascunho que estiver na tela. Ao publicar, vira um plano novo.')) return;
+                    setFeedback(null); setModo('manual'); setBase({ n: base.n + 1, plano: { ...p, dados: normalizarPlano(p.dados) } });
+                  }}>
+                  <i className="ti ti-pencil" aria-hidden="true"></i> Editar
+                </button>
+                <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => imprimirPlano(p, pacienteNome, profile)}>
+                  <i className="ti ti-printer" aria-hidden="true"></i> PDF
+                </button>
+              </>
+            )}
             <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px' }}
               onClick={() => setVerJson(p)}>
               <i className="ti ti-code" aria-hidden="true"></i> JSON
