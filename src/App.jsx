@@ -19,6 +19,7 @@ import Agenda from './app/nutri/Agenda.jsx';
 import ChatNutri from './app/nutri/Chat.jsx';
 import FeedNutri from './app/nutri/Feed.jsx';
 import PrescricoesNutri from './app/nutri/Prescricoes.jsx';
+import Manipulados from './app/nutri/Manipulados.jsx';
 import Checkins from './app/nutri/Checkins.jsx';
 import Cadastrar from './app/nutri/Cadastrar.jsx';
 import Cerebro from './app/nutri/Cerebro.jsx';
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="/nutri/chat" element={<ChatNutri />} />
             <Route path="/nutri/feed" element={<FeedNutri />} />
             <Route path="/nutri/prescricoes" element={<PrescricoesNutri />} />
+            <Route path="/nutri/manipulados" element={<Manipulados />} />
             <Route path="/nutri/checkins" element={<Checkins />} />
             {/* Compat: rota antiga "questionarios" redireciona pra tela unificada de Questionários */}
             <Route path="/nutri/questionarios" element={<Navigate to="/nutri/checkins" replace />} />
