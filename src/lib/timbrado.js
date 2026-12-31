@@ -1,6 +1,6 @@
 /* Papel timbrado da Gabrielle: todo PDF que o app gera passa por aqui.
    Arte em public/timbrado.svg. Cores da marca: #5F7277 #89A5B1 #F8F5F4 #CEB9A6 #BC9D80. */
-const CONTATOS = ['(84) 99651-7605', '@gabybarbosal', 'gabybarbosanutri@gmail.com'];
+const CONTATOS = ['(84) 99651-7605', '@gabybarbosal', 'nutrigabybarbosa@gmail.com'];
 
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
