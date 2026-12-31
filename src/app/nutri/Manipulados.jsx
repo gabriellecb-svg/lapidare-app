@@ -11,16 +11,16 @@ const filtrar = (lista, busca, cat) => {
   return lista.filter(f => (!cat || f.categoria === cat) && (!q || semAcento(f.nome + ' ' + (f.categoria ?? '') + ' ' + f.texto).includes(q)));
 };
 
-function Aviso({ texto }) {
+export function Aviso({ texto }) {
   if (!texto) return null;
   return (
     <div style={{ background: 'var(--orange-bg)', color: 'var(--orange)', borderRadius: 8, padding: '8px 12px', fontSize: 13, margin: '8px 0' }}>
-      <strong>Conferir antes de prescrever:</strong> {texto}
+      <strong>Conferir antes de usar:</strong> {texto}
     </div>
   );
 }
 
-function Janela({ titulo, onClose, children }) {
+export function Janela({ titulo, onClose, children }) {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(28,23,18,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
       <div role="dialog" aria-label={titulo} onClick={e => e.stopPropagation()} style={{ background: 'var(--white)', borderRadius: 12, padding: 22, width: 600, maxWidth: '92vw', maxHeight: '92vh', overflowY: 'auto' }}>
