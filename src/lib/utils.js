@@ -20,6 +20,9 @@ export function mesAno(date = new Date()) {
 /** "09/05/2026" */
 export function dataBR(value) {
   if (!value) return '—';
+  // Data pura (AAAA-MM-DD): lê direto, sem fuso, pra não mostrar um dia antes.
+  const pura = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (pura) return `${pura[3]}/${pura[2]}/${pura[1]}`;
   const d = typeof value === 'string' ? new Date(value) : value;
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('pt-BR');
