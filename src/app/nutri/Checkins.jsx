@@ -9,6 +9,7 @@ import {
   proximaDataAgendamento,
   labelFrequencia,
 } from '../../lib/checkinDefault.js';
+import { avisarPaciente, avisarVarias } from '../../lib/avisarPaciente.js';
 import CheckinForm from '../../components/CheckinForm.jsx';
 import DicaJSON from '../../components/DicaJSON.jsx';
 
@@ -20,6 +21,7 @@ export default function Checkins() {
   const [templates, setTemplates] = useState([]);
   const [agendamentos, setAgendamentos] = useState([]);
   const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
 
   const [verRespostas, setVerRespostas] = useState(null);
   const [editorTemplate, setEditorTemplate] = useState(null); // template em edição (null=fechado, {}=novo)
@@ -28,7 +30,8 @@ export default function Checkins() {
 
   function mostraToast(msg) {
     setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 5000);
   }
 
   async function carregar() {
@@ -76,15 +79,19 @@ export default function Checkins() {
 
   async function enviarCheckin(paciente, template) {
     if (!template) return mostraToast('Selecione um template.');
-    const { error } = await supabase.from('checkin_envios').insert({
+    const { data: novo, error } = await supabase.from('checkin_envios').insert({
       nutri_id: user.id,
       paciente_id: paciente.id,
       nome: template.nome ?? 'Questionário',
       tipo: template.tipo === 'pre_consulta' ? 'pre_consulta' : 'recorrente',
       perguntas: template.perguntas,
-    });
+    }).select('id').single();
     if (error) { mostraToast('Erro: ' + error.message); return false; }
-    mostraToast(`Enviado para ${paciente.nome.split(' ')[0]}: ${template.nome}`);
+    const nome = paciente.nome.split(' ')[0];
+    const aviso = await avisarPaciente(novo.id);
+    mostraToast(aviso.ok
+      ? `Enviado para ${nome}, com aviso por e-mail`
+      : `Está no app de ${nome}, mas o e-mail não saiu: ${aviso.motivo}`);
     carregar();
     return true;
   }
@@ -95,14 +102,18 @@ export default function Checkins() {
       .update({ lembrete_enviado_em: new Date().toISOString() })
       .eq('id', envio.id);
     if (error) return mostraToast('Erro: ' + error.message);
-    mostraToast(`Lembrete enviado para ${envio.paciente?.nome?.split(' ')[0] ?? 'paciente'}`);
+    const nome = envio.paciente?.nome?.split(' ')[0] ?? 'paciente';
+    const aviso = await avisarPaciente(envio.id, { lembrete: true });
+    mostraToast(aviso.ok
+      ? `Lembrete enviado por e-mail para ${nome}`
+      : `Lembrete no app de ${nome}, mas o e-mail não saiu: ${aviso.motivo}`);
     carregar();
   }
 
   async function enviarParaTodasPacientes(template) {
     if (!template) return mostraToast('Selecione um template.');
     if (pacientes.length === 0) return mostraToast('Sem pacientes cadastradas.');
-    if (!window.confirm(`Enviar "${template.nome}" para todas as ${pacientes.length} pacientes?`)) return;
+    if (!window.confirm(`Enviar "${template.nome}" para todas as ${pacientes.length} pacientes? Cada uma recebe um e-mail.`)) return;
     const tipoEnvio = template.tipo === 'pre_consulta' ? 'pre_consulta' : 'recorrente';
     const linhas = pacientes.map(p => ({
       nutri_id: user.id,
@@ -111,10 +122,12 @@ export default function Checkins() {
       tipo: tipoEnvio,
       perguntas: template.perguntas,
     }));
-    const { error } = await supabase.from('checkin_envios').insert(linhas);
+    const { data: novos, error } = await supabase.from('checkin_envios').insert(linhas).select('id');
     if (error) return mostraToast('Erro: ' + error.message);
-    mostraToast(`Enviado para ${pacientes.length} pacientes`);
     setEnviarParaTodas(false);
+    mostraToast('Enviado. Mandando os e-mails, não feche a página…');
+    const r = await avisarVarias((novos ?? []).map(n => n.id));
+    mostraToast(`Enviado para ${linhas.length} pacientes, ${r.ok} avisadas por e-mail${r.motivo ? ` (${r.motivo})` : ''}`);
     carregar();
   }
 
@@ -201,14 +214,13 @@ export default function Checkins() {
                             {e.nome ?? 'Questionário'} · enviado em {dataBR(e.enviado_em)}
                           </div>
                         </div>
-                        {e.lembrete_enviado_em ? (
-                          <span style={{ fontSize: 12, color: 'var(--text3)' }}>Lembrete enviado</span>
-                        ) : (
-                          <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px', color: 'var(--orange)', borderColor: 'var(--orange)' }}
-                            onClick={() => enviarLembrete(e)}>
-                            <i className="ti ti-bell" aria-hidden="true"></i> Lembrete
-                          </button>
+                        {e.lembrete_enviado_em && (
+                          <span style={{ fontSize: 12, color: 'var(--text3)' }}>Lembrado em {dataBR(e.lembrete_enviado_em)}</span>
                         )}
+                        <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px', color: 'var(--orange)', borderColor: 'var(--orange)' }}
+                          onClick={() => enviarLembrete(e)}>
+                          <i className="ti ti-bell" aria-hidden="true"></i> Lembrete
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -375,8 +387,11 @@ async function processarAgendamentosVencidos(nutriId, agendamentos, mostraToast)
       tipo: tipoEnvio,
       perguntas: ag.template.perguntas,
     }));
-    const { error } = await supabase.from('checkin_envios').insert(linhas);
-    if (!error) total += pacientesIds.length;
+    const { data: novos, error } = await supabase.from('checkin_envios').insert(linhas).select('id');
+    if (!error) {
+      total += pacientesIds.length;
+      await avisarVarias((novos ?? []).map(n => n.id));
+    }
   }
 
   if (total > 0) mostraToast(`${total} questionário${total === 1 ? '' : 's'} disparado${total === 1 ? '' : 's'} automaticamente`);
