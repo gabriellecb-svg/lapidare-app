@@ -20,6 +20,7 @@ const NAV_CONFIG = [
       { id: 'prescricoes',  path: '/nutri/prescricoes',  label: 'Prescrições',         icon: 'file-text' },
       { id: 'manipulados',  path: '/nutri/manipulados',  label: 'Manipulados',         icon: 'flask' },
       { id: 'receitas',     path: '/nutri/receitas',     label: 'Receitas',            icon: 'chef-hat' },
+      { id: 'laminas',      path: '/nutri/laminas',      label: 'Lâminas',             icon: 'photo' },
       { id: 'biblioteca',   path: '/nutri/biblioteca',   label: 'Biblioteca',          icon: 'book-2' },
       { id: 'checkins',     path: '/nutri/checkins',     label: 'Questionários',       icon: 'clipboard-list' },
       { id: 'cadastrar',    path: '/nutri/cadastrar',    label: 'Cadastrar paciente',  icon: 'user-plus' },
