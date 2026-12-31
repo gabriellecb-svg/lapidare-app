@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { useSession } from '../../lib/session.jsx';
+import { RevisoesSuplementacao } from './_MinhaSuplementacao.jsx';
 import { brl, dataBR, iniciais, statusParcela } from '../../lib/utils.js';
 
 // Nº esperado de consultas por tipo de plano (para alertar planos chegando ao fim)
@@ -418,6 +419,8 @@ export default function Visao() {
           onClick={() => navigate('/nutri/pacientes')}
         />
       </div>
+
+      <RevisoesSuplementacao />
 
       {/* ─── ALERTAS RELACIONAIS ─── */}
       {alertasRelacionais.length > 0 && (
