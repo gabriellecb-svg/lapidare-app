@@ -1,21 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { BuscaAlimento, SeletorMedida, num, r1, br, comMedida, esquecerMeus } from './_alimentos.jsx';
 
-/* Editor manual do plano alimentar. Os valores vêm da TACO (public/taco.csv, por 100 g):
-   id|nome|kcal|proteína|carboidrato|gordura|fibra */
-let tacoCache = null;
-function carregarTaco() {
-  tacoCache ??= fetch('/taco.csv').then(r => { if (!r.ok) throw new Error('taco'); return r.text(); }).then(t => t.trim().split('\n').map(l => {
-    const [id, nome, k, p, c, g, f] = l.split('|');
-    return { id, nome, busca: limpa(nome), por100: { k: +k || 0, p: +p || 0, c: +c || 0, l: +g || 0, f: +f || 0 } };
-  })).catch(e => { tacoCache = null; throw e; });
-  return tacoCache;
-}
-const limpa = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const OUTROS_NOMES = { macaxeira: 'mandioca', aipim: 'mandioca', jerimum: 'abobora', mexerica: 'tangerina', bergamota: 'tangerina' };
-const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
-const r1 = (n) => Math.round(n * 10) / 10;
-const br = (n) => r1(n).toLocaleString('pt-BR');
 const novoId = () => Math.random().toString(36).slice(2);
 const CAMPOS = ['k', 'p', 'c', 'l', 'f'];
 const ler = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -36,7 +22,7 @@ function abrirPlano(d, validade) {
     refeicoes: (d.refeicoes ?? []).map(r => ({
       id: novoId(), nome: r.nome ?? '', horario: r.horario ?? '', obs: r.obs ?? '', emoji: r.emoji,
       alimentos: (r.alimentos ?? []).map(a => ({
-        id: novoId(), nome: a.nome ?? '', medida: a.medida ?? a.qty ?? a.quantidade ?? '', g: a.g ?? '', por100: a.por100 ?? null,
+        id: novoId(), nome: a.nome ?? '', medida: a.medida ?? a.qty ?? a.quantidade ?? '', g: a.g ?? '', por100: a.por100 ?? null, medidas: a.medidas ?? [], receita: a.receita,
         man: a.man ?? { k: a.kcal, p: a.prot_g, c: a.cho_g, l: a.lip_g, f: a.fibras_g },
         subs: (a.subs ?? []).map(s => (typeof s === 'string' ? s : [s?.nome, s?.qty].filter(Boolean).join(' · '))).join('\n'),
       })),
@@ -56,7 +42,7 @@ function fecharPlano(p) {
       alimentos: r.alimentos.map(a => {
         const v = valores(a), medida = a.medida.trim(), g = num(a.g);
         return {
-          nome: a.nome.trim(), medida, g: g || '', por100: a.por100, ...(a.por100 ? {} : { man: a.man }),
+          nome: a.nome.trim(), medida, g: g || '', por100: a.por100, ...(a.por100 ? {} : { man: a.man }), ...(a.medidas?.length ? { medidas: a.medidas } : {}), ...(a.receita ? { receita: a.receita } : {}),
           qty: medida && g && !new RegExp('\\b' + g + '\\s*g').test(medida) ? medida + ' (' + br(g) + ' g)' : medida || (g ? br(g) + ' g' : ''),
           ...(p.mostrar ? { kcal: Math.round(v.k) || undefined, prot_g: r1(v.p), cho_g: r1(v.c), lip_g: r1(v.l) } : {}),
           subs: a.subs.split('\n').map(s => s.trim()).filter(Boolean),
@@ -66,52 +52,23 @@ function fecharPlano(p) {
   };
 }
 
-function BuscaAlimento({ onEscolher, onManual }) {
-  const [taco, setTaco] = useState([]);
-  const [erro, setErro] = useState(false);
-  const [q, setQ] = useState('');
-  useEffect(() => { let vivo = true; carregarTaco().then(t => vivo && setTaco(t), () => vivo && setErro(true)); return () => { vivo = false; }; }, []);
-  const palavras = limpa(q).split(' ').filter(Boolean).map(w => OUTROS_NOMES[w] ?? w);
-  const achados = palavras.length ? taco.filter(a => palavras.every(w => a.busca.includes(w)))
-    .sort((a, b) => b.busca.startsWith(palavras[0]) - a.busca.startsWith(palavras[0]) || a.nome.length - b.nome.length) : [];
-  return (
-    <div style={{ marginTop: 10 }}>
-      <input className="input-field" aria-label="Adicionar alimento" placeholder="Adicionar alimento: arroz cozido, ovo, banana..." value={q} onChange={e => setQ(e.target.value)} />
-      {erro && <div style={{ fontSize: 13, color: 'var(--red)', marginTop: 6 }}>A tabela TACO não carregou. Atualize a página ou lance o alimento à mão.</div>}
-      {palavras.length > 0 && (
-        <div style={{ border: '0.5px solid var(--border)', borderRadius: 8, marginTop: 4, overflow: 'hidden' }}>
-          {achados.slice(0, 8).map(a => (
-            <button key={a.id} onClick={() => { onEscolher(a); setQ(''); }} style={linhaBusca}>
-              <span style={{ flex: 1 }}>{a.nome}</span>
-              <span style={{ color: 'var(--text3)', fontSize: 12 }}>{Math.round(a.por100.k)} kcal em 100 g</span>
-            </button>
-          ))}
-          {achados.length > 8 && <div style={{ ...linhaBusca, cursor: 'default', color: 'var(--text3)' }}>Mais {achados.length - 8}. Continue digitando.</div>}
-          <button onClick={() => { onManual(q.trim()); setQ(''); }} style={{ ...linhaBusca, fontWeight: 500 }}>
-            <i className="ti ti-pencil" aria-hidden="true"></i> Lançar "{q.trim()}" à mão
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-const linhaBusca = { width: '100%', display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', border: 'none', borderBottom: '0.5px solid #f5f0e8', background: 'var(--white)', textAlign: 'left', fontSize: 13, cursor: 'pointer', color: 'inherit', fontFamily: 'var(--font-sans)' };
 const mini = { padding: '6px 8px', fontSize: 13 };
 const ic = { border: 'none', background: 'none', cursor: 'pointer', padding: 6, color: 'var(--text3)', fontSize: 16, lineHeight: 1 };
 const Icone = ({ nome, rotulo, ...p }) => <button type="button" style={ic} aria-label={rotulo} title={rotulo} {...p}><i className={'ti ti-' + nome} aria-hidden="true"></i></button>;
 const Macros = ({ v }) => <span style={{ fontSize: 12, color: 'var(--text2)' }}><strong>{Math.round(v.k)} kcal</strong> · P {br(v.p)} g · C {br(v.c)} g · G {br(v.l)} g</span>;
 
-function Alimento({ a, onMudar, onTirar }) {
+function Alimento({ a, onMudar, onTirar, onGuardar }) {
   const [subs, setSubs] = useState(false);
   const nSubs = a.subs.split('\n').filter(s => s.trim()).length;
   return (
     <div style={{ borderTop: '0.5px solid #f5f0e8', padding: '10px 0' }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <input className="input-field" style={{ ...mini, flex: '2 1 200px', width: 'auto' }} aria-label="Alimento" value={a.nome} onChange={e => onMudar({ nome: e.target.value })} />
-        <input className="input-field" style={{ ...mini, flex: '1 1 130px', width: 'auto' }} aria-label={'Medida caseira de ' + a.nome} placeholder="Medida caseira" value={a.medida} onChange={e => onMudar({ medida: e.target.value })} />
+        <input className="input-field" style={{ ...mini, flex: '1 1 130px', width: 'auto' }} aria-label={'Medida caseira de ' + a.nome} placeholder="Medida caseira" value={a.medida} onChange={e => onMudar({ medida: e.target.value, mn: '' })} />
         <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13 }}>
-          <input className="input-field" style={{ ...mini, width: 68 }} inputMode="decimal" aria-label={'Gramas de ' + a.nome} value={a.g} onChange={e => onMudar({ g: e.target.value })} /> g
+          <input className="input-field" style={{ ...mini, width: 68 }} inputMode="decimal" aria-label={'Gramas de ' + a.nome} value={a.g} onChange={e => onMudar({ g: e.target.value, mn: '' })} /> g
         </label>
+        <SeletorMedida a={a} onMudar={onMudar} />
         <Icone nome="replace" rotulo={'Substituições de ' + a.nome} onClick={() => setSubs(!subs)} />
         <Icone nome="trash" rotulo={'Tirar ' + a.nome} onClick={onTirar} />
       </div>
@@ -123,8 +80,10 @@ function Alimento({ a, onMudar, onTirar }) {
               <input className="input-field" style={{ ...mini, width: 62 }} inputMode="decimal" value={a.man?.[x] ?? ''} onChange={e => onMudar({ man: { ...a.man, [x]: e.target.value } })} />
             </label>
           ))}
+          {!a.receita && <button type="button" className="btn-outline" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onGuardar}>Guardar em Meus alimentos</button>}
         </div>
       )}
+      {a.receita && <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>A receita vai junto para a paciente.</div>}
       {!subs && nSubs > 0 && <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>{nSubs} {nSubs === 1 ? 'substituição' : 'substituições'}</div>}
       {subs && <textarea className="input-field" style={{ marginTop: 8 }} rows={3} aria-label={'Lista de substituições de ' + a.nome} placeholder="Substituições, uma por linha. Ex.: Tapioca, 2 colheres de sopa" value={a.subs} onChange={e => onMudar({ subs: e.target.value })} />}
     </div>
@@ -148,14 +107,23 @@ export default function PlanoManual({ pacienteId, nutriId, inicial, onPublicado 
   const muda = (x) => setP(v => ({ ...v, ...x }));
   const mudaRef = (id, f) => setP(v => ({ ...v, refeicoes: v.refeicoes.map(r => (r.id === id ? { ...r, ...f(r) } : r)) }));
   const mudaAl = (rid, a, x) => {
-    if (a.por100 && a.taco && ('g' in x || 'medida' in x)) gravar('medida-taco-' + a.taco, { g: x.g ?? a.g, medida: x.medida ?? a.medida });
+    if (a.por100 && a.taco && ('g' in x || 'medida' in x)) gravar('medida-taco-' + a.taco, { g: x.g ?? a.g, medida: x.medida ?? a.medida, mn: x.mn ?? a.mn, mq: x.mq ?? a.mq });
     mudaRef(rid, r => ({ alimentos: r.alimentos.map(o => (o.id === a.id ? { ...o, ...x } : o)) }));
   };
   const mover = (i, d) => setP(v => { const l = [...v.refeicoes]; const [r] = l.splice(i, 1); l.splice(i + d, 0, r); return { ...v, refeicoes: l }; });
   const copiar = (r) => setP(v => { const l = [...v.refeicoes]; l.splice(l.indexOf(r) + 1, 0, { ...r, id: novoId(), nome: r.nome + ' (cópia)', alimentos: r.alimentos.map(a => ({ ...a, id: novoId() })) }); return { ...v, refeicoes: l }; });
   function adicionar(rid, t) {
-    const m = ler('medida-taco-' + t.id);
-    mudaRef(rid, r => ({ alimentos: [...r.alimentos, { id: novoId(), taco: t.id, nome: t.nome, medida: m?.medida ?? '', g: m?.g || '100', por100: t.por100, man: null, subs: '' }] }));
+    const m = ler('medida-taco-' + t.id) ?? (/^(Meus|Receita)$/.test(t.lista) && t.medidas[0] ? comMedida(t.medidas[0], 1) : null);
+    mudaRef(rid, r => ({ alimentos: [...r.alimentos, { id: novoId(), taco: t.id, nome: t.nome, medidas: t.medidas, receita: t.receita, medida: '', g: t.por100 ? '100' : '', ...m, por100: t.por100, man: t.por100 ? null : {}, subs: '' }] }));
+  }
+  /* Alimento lançado à mão vira um alimento da lista dela */
+  async function guardar(rid, a) {
+    const g = num(a.g);
+    if (!a.nome.trim() || !g || !num(a.man?.k)) return setErro('Para guardar "' + a.nome + '", preencha as gramas e as calorias da porção.');
+    const por100 = Object.fromEntries(CAMPOS.map(x => [x, r1(num(a.man?.[x]) / g * 100)])), med = a.medida.trim().match(/^1 (.+)/);
+    const { error } = await supabase.from('alimentos_proprios').insert({ nutri_id: nutriId, nome: a.nome.trim(), por100, medidas: med ? [{ n: med[1], g }] : [] });
+    if (error) return setErro(error.message);
+    esquecerMeus(); setErro(null); mudaAl(rid, a, { por100, man: null });
   }
   function limparTudo() {
     if (window.confirm('Começar um plano em branco? O que está nesta tela será apagado.')) { setP({ ...vazio(), peso: p.peso }); setErro(null); }
@@ -194,7 +162,7 @@ export default function PlanoManual({ pacienteId, nutriId, inicial, onPublicado 
             </span>
           </div>
           {r.alimentos.length > 0 && <div style={{ margin: '8px 0' }}><Macros v={daRefeicao(r)} /></div>}
-          {r.alimentos.map(a => <Alimento key={a.id} a={a} onMudar={x => mudaAl(r.id, a, x)} onTirar={() => mudaRef(r.id, o => ({ alimentos: o.alimentos.filter(z => z.id !== a.id) }))} />)}
+          {r.alimentos.map(a => <Alimento key={a.id} a={a} onMudar={x => mudaAl(r.id, a, x)} onGuardar={() => guardar(r.id, a)} onTirar={() => mudaRef(r.id, o => ({ alimentos: o.alimentos.filter(z => z.id !== a.id) }))} />)}
           <BuscaAlimento onEscolher={x => adicionar(r.id, x)} onManual={nome => mudaRef(r.id, o => ({ alimentos: [...o.alimentos, { id: novoId(), nome, medida: '', g: '', por100: null, man: {}, subs: '' }] }))} />
           <input className="input-field" style={{ ...mini, marginTop: 8 }} aria-label={'Observação de ' + r.nome} placeholder="Observação para a paciente (opcional)" value={r.obs} onChange={e => mudaRef(r.id, () => ({ obs: e.target.value }))} />
         </section>
@@ -234,7 +202,7 @@ export default function PlanoManual({ pacienteId, nutriId, inicial, onPublicado 
         <button className="btn" disabled={busy} onClick={publicar}><i className="ti ti-send" aria-hidden="true"></i> {busy ? 'Publicando…' : 'Publicar plano'}</button>
       </div>
       {erro && <div role="alert" style={{ color: 'var(--red)', fontSize: 14, marginTop: 10 }}>{erro}</div>}
-      <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 10 }}>O rascunho fica salvo neste navegador até você publicar. Valores: TACO, 4ª edição (NEPA/Unicamp).</div>
+      <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 10 }}>O rascunho fica salvo neste navegador até você publicar. Valores: TACO, 4ª edição (NEPA/Unicamp), e IBGE, POF 2008-2009, além dos seus alimentos e receitas.</div>
     </div>
   );
 }
@@ -250,6 +218,7 @@ export function imprimirPlano(plano, paciente, nutri) {
     + '<h1>' + esc(nutri?.nome) + '</h1><div>Nutricionista' + (nutri?.crn ? ' · CRN ' + esc(nutri.crn) : '') + '</div><p><b>Plano alimentar de ' + esc(paciente) + '</b><br>' + new Date(plano.publicado_em).toLocaleDateString('pt-BR')
     + (m.kcal ? '<br>' + esc(m.kcal) + ' kcal · proteína ' + esc(br(m.prot_g ?? 0)) + ' g · carboidrato ' + esc(br(m.cho_g ?? 0)) + ' g · gordura ' + esc(br(m.lip_g ?? 0)) + ' g' : '') + (m.agua_l ? '<br>Água: ' + esc(br(m.agua_l)) + ' L por dia' : '') + '</p>'
     + d.refeicoes.map(r => '<section><h2>' + (r.horario ? esc(r.horario) + ' · ' : '') + esc(r.nome) + '</h2><ul>' + (r.alimentos ?? []).map(a => '<li>' + esc(a.nome) + (a.qty ? ': ' + esc(a.qty) : '') + (a.subs?.length ? '<small>Pode trocar por: ' + a.subs.map(s => esc(sub(s))).join('; ') + '</small>' : '') + '</li>').join('') + '</ul>' + (r.obs ? '<p>' + esc(r.obs) + '</p>' : '') + '</section>').join('')
+    + [...new Map(d.refeicoes.flatMap(r => r.alimentos ?? []).filter(a => a.receita).map(a => [a.nome, a.receita])).entries()].map(([n, r]) => '<section><h2>Receita: ' + esc(n) + '</h2>' + (r.ingredientes.length ? '<ul>' + r.ingredientes.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : '') + '<p style="white-space:pre-wrap">' + esc(r.preparo) + '</p></section>').join('')
     + '</body></html>');
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 }
