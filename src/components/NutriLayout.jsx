@@ -18,6 +18,7 @@ const NAV_CONFIG = [
       { id: 'chat',         path: '/nutri/chat',         label: 'Chat',                icon: 'message-circle' },
       { id: 'feed',         path: '/nutri/feed',         label: 'Feed de pratos',      icon: 'camera' },
       { id: 'prescricoes',  path: '/nutri/prescricoes',  label: 'Prescrições',         icon: 'file-text' },
+      { id: 'manipulados',  path: '/nutri/manipulados',  label: 'Manipulados',         icon: 'flask' },
       { id: 'biblioteca',   path: '/nutri/biblioteca',   label: 'Biblioteca',          icon: 'book-2' },
       { id: 'checkins',     path: '/nutri/checkins',     label: 'Questionários',       icon: 'clipboard-list' },
       { id: 'cadastrar',    path: '/nutri/cadastrar',    label: 'Cadastrar paciente',  icon: 'user-plus' },
