@@ -14,6 +14,7 @@ import CheckinForm from '../../components/CheckinForm.jsx';
 import Evolucao from './_Evolucao.jsx';
 import FollowUp from './_FollowUp.jsx';
 import Suplementacao from './_Suplementacao.jsx';
+import MinhaSuplementacao from './_MinhaSuplementacao.jsx';
 import Habitos from './_Habitos.jsx';
 import Anamnese from './_Anamnese.jsx';
 import { ManipuladosPaciente } from './Manipulados.jsx';
@@ -304,7 +305,7 @@ export default function PacientePerfil() {
       {tab === 'antropometria' && <Antropometria paciente={paciente} nutriId={user.id} />}
       {tab === 'energia' && <CalculoEnergetico paciente={paciente} nutriId={user.id} />}
       {tab === 'exames' && <Exames paciente={paciente} nutriId={user.id} />}
-      {tab === 'suplementacao' && <Suplementacao pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
+      {tab === 'suplementacao' && <><MinhaSuplementacao pacienteId={paciente.id} pacienteNome={paciente.nome} /><Suplementacao soPdf pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} /></>}
       {tab === 'manipulados' && <ManipuladosPaciente pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'habitos' && <Habitos pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'plano' && <PublicarPlano pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
