@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { respostasTimbradas } from '../../lib/timbrado.js';
 import { useSession } from '../../lib/session.jsx';
 import { dataBR } from '../../lib/utils.js';
 import { validarTemplate, formatarResposta } from '../../lib/checkinDefault.js';
@@ -721,54 +722,10 @@ function RespostaModal({ envio, onClose }) {
   const pacienteNome = envio.paciente?.nome ?? '—';
 
   function baixarPDF() {
-    const linhas = (envio.perguntas ?? []).map(p => `
-      <div style="padding: 12px 0; border-bottom: 1px solid #e3dcce;">
-        <div style="font-size: 10px; letter-spacing: 1px; color: #888; text-transform: uppercase; margin-bottom: 4px;">
-          ${escapeHtml(p.secao || '')}
-        </div>
-        <div style="font-size: 14px; color: #2b2b2b; font-weight: 500; margin-bottom: 6px;">
-          ${escapeHtml(p.pergunta || '')}
-        </div>
-        <div style="font-size: 14px; color: #4a3828; background: #faf7f2; padding: 8px 12px; border-radius: 6px;">
-          ${escapeHtml(formatarResposta(p, respostas[p.id]))}
-        </div>
-      </div>`).join('');
-
-    const html = `<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <title>Questionário pré-consulta · ${escapeHtml(pacienteNome)}</title>
-  <style>
-    @page { size: A4; margin: 18mm; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-           color: #2b2b2b; max-width: 720px; margin: 0 auto; padding: 20px; }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    .meta { font-size: 12px; color: #888; margin-bottom: 24px; }
-    .header { border-bottom: 2px solid #c9a96e; padding-bottom: 12px; margin-bottom: 18px; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>Questionário pré-consulta</h1>
-    <div class="meta">
-      Paciente: <strong>${escapeHtml(pacienteNome)}</strong><br>
-      Respondido em ${escapeHtml(dataBR(envio.respondido_em))}
-      · Enviado em ${escapeHtml(dataBR(envio.enviado_em))}
-    </div>
-  </div>
-  ${linhas}
-  <div style="margin-top: 30px; font-size: 10px; color: #aaa; text-align: center;">
-    Gerado pela Lapidare
-  </div>
-  <script>window.onload = () => setTimeout(() => window.print(), 400);</script>
-</body>
-</html>`;
-
-    const win = window.open('', '_blank');
-    if (!win) { alert('Permita pop-ups pra gerar o PDF.'); return; }
-    win.document.write(html);
-    win.document.close();
+    respostasTimbradas({
+      perguntas: envio.perguntas, paciente: pacienteNome, formatar: p => formatarResposta(p, respostas[p.id]),
+      meta: ['<b>Respondido em:</b> ' + dataBR(envio.respondido_em)],
+    });
   }
 
   return (
@@ -826,14 +783,4 @@ function ModalShell({ title, subtitle, children, onClose, large }) {
       </div>
     </div>
   );
-}
-
-function escapeHtml(s) {
-  if (s === null || s === undefined) return '';
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
