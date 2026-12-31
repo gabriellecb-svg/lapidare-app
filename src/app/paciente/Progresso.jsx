@@ -407,7 +407,7 @@ function FotosEvolucao() {
           <i className="ti ti-camera-plus" style={{ fontSize: 28, color: 'var(--gold-deep)' }} aria-hidden="true"></i>
           <div style={{ fontSize: 13, fontWeight: 500, margin: '6px 0 4px' }}>Tirar foto de evolução</div>
           <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 10, lineHeight: 1.5 }}>
-            Tire fotos periódicas (frente, perfil, costas) — a Dra. usa pra comparar e mostrar sua evolução.
+            Tire fotos periódicas (frente, perfil, costas) — sua nutri usa pra comparar e mostrar sua evolução.
           </div>
           <button className="btn primary sm" onClick={() => fileRef.current?.click()}>
             <i className="ti ti-camera" style={{ fontSize: 14 }} aria-hidden="true"></i> Tirar/escolher foto
