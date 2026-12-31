@@ -4,55 +4,63 @@ import { useSession } from '../lib/session.jsx';
 
 // Versão do termo. Se atualizar o texto abaixo, incrementa a versão
 // e todas as pacientes precisam aceitar de novo.
-export const TERMO_VERSAO = '1.0';
+export const TERMO_VERSAO = '1.1';
 
 const TERMO_HTML = `
 <h3>1. Sobre este aplicativo</h3>
 <p>
-  Este aplicativo é uma plataforma de acompanhamento nutricional entre você
-  e sua nutricionista. Os dados aqui registrados (planos, fotos de evolução,
-  medidas, mensagens, suplementos) são <strong>privados</strong> e visíveis
-  apenas pra você e pra sua nutricionista.
+  Este aplicativo é o seu espaço de acompanhamento nutricional com a
+  nutricionista Gabrielle Cavalcante Barbosa, CRN6 39827. Aqui ficam seu plano,
+  suas medidas, fotos, suplementos e a nossa conversa.
 </p>
 
-<h3>2. Dados que coletamos</h3>
+<h3>2. Quem pode aceitar este termo</h3>
+<p>
+  Se você tem 18 anos ou mais, o aceite é seu. Se a pessoa acompanhada for
+  criança ou adolescente, quem aceita é a mãe, o pai ou o responsável legal,
+  que também cuida do acesso ao app.
+</p>
+
+<h3>3. Dados que coletamos</h3>
 <ul>
   <li><strong>Cadastro:</strong> nome, e-mail, data de nascimento.</li>
-  <li><strong>Saúde:</strong> peso, medidas, % de gordura, fotos de evolução.</li>
-  <li><strong>Comportamento:</strong> aderência ao plano, suplementos, check-ins, fotos de refeições.</li>
+  <li><strong>Saúde:</strong> peso, medidas, % de gordura, informações clínicas, fotos de evolução.</li>
+  <li><strong>Comportamento:</strong> aderência ao plano, hábitos, suplementos, check-ins, fotos de refeições.</li>
   <li><strong>Comunicação:</strong> histórico de mensagens com a nutricionista.</li>
 </ul>
 
-<h3>3. Como usamos</h3>
+<h3>4. Sigilo</h3>
 <p>
-  Esses dados são usados <strong>exclusivamente</strong> pra que sua
-  nutricionista possa acompanhar sua evolução, ajustar o plano e
-  conversar com você. <strong>Não compartilhamos com terceiros</strong>,
-  não vendemos pra empresas de marketing e não usamos pra publicidade.
+  <strong>Seus dados pessoais são sigilosos.</strong> Os dados de saúde são
+  considerados sensíveis pela LGPD e são usados só para o seu acompanhamento
+  nutricional. Eles não são vendidos nem usados em publicidade.
 </p>
 
-<h3>4. Seus direitos (LGPD)</h3>
+<h3>5. Fotos de evolução</h3>
+<p>
+  São opcionais. Nenhuma foto é publicada ou mostrada a outra pessoa sem uma
+  autorização sua, separada e por escrito.
+</p>
+
+<h3>6. Seus direitos (LGPD)</h3>
 <p>De acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você pode a qualquer momento:</p>
 <ul>
-  <li>Solicitar uma cópia de todos os seus dados;</li>
+  <li>Pedir uma cópia dos seus dados;</li>
   <li>Corrigir informações incorretas;</li>
-  <li>Pedir exclusão da sua conta e de todos os dados;</li>
+  <li>Pedir a exclusão da sua conta e dos seus dados;</li>
   <li>Retirar este consentimento.</li>
 </ul>
-<p>Pra exercer qualquer direito, fale diretamente com sua nutricionista pelo chat.</p>
-
-<h3>5. Segurança</h3>
 <p>
-  Seus dados ficam armazenados em servidores criptografados (Supabase),
-  com controle de acesso por sessão autenticada. Apenas você (com seu login)
-  e sua nutricionista (com o login dela) acessam suas informações.
+  É só falar pelo chat ou pelo e-mail nutrigabybarbosa@gmail.com. Alguns
+  registros do atendimento podem precisar ser guardados pelo prazo que a lei
+  e o conselho profissional exigem.
 </p>
 
-<h3>6. Responsabilidade profissional</h3>
+<h3>7. Responsabilidade profissional</h3>
 <p>
-  Lembre-se: este app é uma <strong>ferramenta de acompanhamento</strong>,
-  não substitui consulta presencial quando indicada nem orientação médica.
-  Em caso de mal-estar, procure atendimento médico.
+  Este app é uma <strong>ferramenta de acompanhamento</strong>: não substitui
+  a consulta nem a orientação médica. Em caso de mal-estar, procure
+  atendimento médico.
 </p>
 
 <p style="margin-top: 20px; font-size: 12px; color: var(--muted);">
