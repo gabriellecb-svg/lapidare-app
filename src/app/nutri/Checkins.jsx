@@ -36,7 +36,7 @@ export default function Checkins() {
     const [pacRes, envRes, tplRes, agRes] = await Promise.all([
       supabase.from('pacientes').select('id, nome').eq('nutri_id', user.id).order('nome'),
       supabase.from('checkin_envios')
-        .select('id, paciente_id, perguntas, enviado_em, respondido_em, respostas, lembrete_enviado_em, paciente:pacientes(id, nome)')
+        .select('id, nome, paciente_id, perguntas, enviado_em, respondido_em, respostas, lembrete_enviado_em, paciente:pacientes(id, nome)')
         .eq('nutri_id', user.id)
         .order('enviado_em', { ascending: false }),
       // Lista TODOS os templates (recorrente E pre_consulta) — na v1.13 unificamos
@@ -74,25 +74,6 @@ export default function Checkins() {
     });
   }, [agendamentos.length, user]);
 
-  const statusPorPaciente = useMemo(() => {
-    const m = {};
-    for (const p of pacientes) {
-      m[p.id] = envios.find(e => e.paciente_id === p.id);
-    }
-    return m;
-  }, [pacientes, envios]);
-
-  function templatesParaPaciente(pacienteId) {
-    // Templates genéricos (paciente_id null) + os específicos dessa paciente
-    return templates.filter(t => !t.paciente_id || t.paciente_id === pacienteId);
-  }
-
-  function templatePadraoParaPaciente(pacienteId) {
-    const personalizado = templates.find(t => t.paciente_id === pacienteId);
-    if (personalizado) return personalizado;
-    return templates.find(t => t.is_padrao) ?? templates.find(t => !t.paciente_id) ?? templates[0];
-  }
-
   async function enviarCheckin(paciente, template) {
     if (!template) return mostraToast('Selecione um template.');
     const { error } = await supabase.from('checkin_envios').insert({
@@ -102,9 +83,10 @@ export default function Checkins() {
       tipo: template.tipo === 'pre_consulta' ? 'pre_consulta' : 'recorrente',
       perguntas: template.perguntas,
     });
-    if (error) return mostraToast('Erro: ' + error.message);
+    if (error) { mostraToast('Erro: ' + error.message); return false; }
     mostraToast(`Enviado para ${paciente.nome.split(' ')[0]}: ${template.nome}`);
     carregar();
+    return true;
   }
 
   async function enviarLembrete(envio) {
@@ -137,12 +119,13 @@ export default function Checkins() {
   }
 
   const respondidos = envios.filter(e => e.respondido_em);
+  const aguardando = envios.filter(e => !e.respondido_em);
 
   return (
     <>
       <div className="page-title">Questionários</div>
       <div className="page-sub">
-        {tab === 'enviar'      && 'Envie check-ins, veja quem respondeu e quem precisa de lembrete'}
+        {tab === 'enviar'      && 'Escolha o questionário, digite o nome da paciente e envie'}
         {tab === 'respostas'   && `${respondidos.length} respondido${respondidos.length === 1 ? '' : 's'} no total`}
         {tab === 'templates'   && `${templates.length} template${templates.length === 1 ? '' : 's'} · crie, importe e edite`}
         {tab === 'programacao' && `${agendamentos.filter(a => a.ativo).length} envio${agendamentos.filter(a=>a.ativo).length === 1 ? '' : 's'} programado${agendamentos.filter(a=>a.ativo).length === 1 ? '' : 's'} · disparam automaticamente`}
@@ -193,84 +176,45 @@ export default function Checkins() {
               <div className="empty-sub">Vá em Templates para criar ou importar seu primeiro formulário.</div>
             </div>
           ) : (
-            <div className="card" style={{ padding: 0 }}>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Paciente</th>
-                    <th>Último envio</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'right' }}>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pacientes.map(p => {
-                    const ult = statusPorPaciente[p.id];
-                    const respondeu = !!ult?.respondido_em;
-                    const lembrado = !!ult?.lembrete_enviado_em;
-                    const templatesDisp = templatesParaPaciente(p.id);
-                    const padrao = templatePadraoParaPaciente(p.id);
-                    return (
-                      <tr key={p.id}>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <div style={{
-                              width: 28, height: 28, borderRadius: '50%',
-                              background: 'var(--bg2)',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 12, fontWeight: 600, color: 'var(--dark)',
-                            }}>{iniciais(p.nome)}</div>
-                            <div style={{ fontWeight: 500 }}>{p.nome}</div>
+            <>
+              <EnviarQuestionario
+                templates={templates}
+                pacientes={pacientes}
+                aguardando={aguardando}
+                onEnviar={enviarCheckin}
+              />
+              {aguardando.length > 0 && (
+                <>
+                  <div style={{ fontSize: 14, fontWeight: 600, margin: '24px 0 8px' }}>
+                    Aguardando resposta ({aguardando.length})
+                  </div>
+                  <div className="card" style={{ padding: 0 }}>
+                    {aguardando.map((e, i) => (
+                      <div key={e.id} style={{
+                        display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+                        padding: '12px 16px',
+                        borderBottom: i === aguardando.length - 1 ? 'none' : '0.5px solid #f5f0e8',
+                      }}>
+                        <div style={{ flex: 1, minWidth: 160 }}>
+                          <div style={{ fontSize: 14, fontWeight: 500 }}>{e.paciente?.nome ?? '—'}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
+                            {e.nome ?? 'Questionário'} · enviado em {dataBR(e.enviado_em)}
                           </div>
-                        </td>
-                        <td>{ult ? dataBR(ult.enviado_em) : '—'}</td>
-                        <td>
-                          {!ult ? (
-                            <span style={{ fontSize: 12, color: 'var(--text3)' }}>Nunca recebeu</span>
-                          ) : respondeu ? (
-                            <span style={{
-                              fontSize: 11, padding: '2px 8px', borderRadius: 20, fontWeight: 500,
-                              background: 'var(--green-bg)', color: 'var(--green)',
-                            }}>✓ Respondeu em {dataBR(ult.respondido_em)}</span>
-                          ) : lembrado ? (
-                            <span style={{
-                              fontSize: 11, padding: '2px 8px', borderRadius: 20, fontWeight: 500,
-                              background: 'var(--orange-bg)', color: 'var(--orange)',
-                            }}>Lembrete enviado · aguardando</span>
-                          ) : (
-                            <span style={{
-                              fontSize: 11, padding: '2px 8px', borderRadius: 20, fontWeight: 500,
-                              background: 'var(--red-bg)', color: 'var(--red)',
-                            }}>Aguardando resposta</span>
-                          )}
-                        </td>
-                        <td style={{ textAlign: 'right' }}>
-                          <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                            {ult && respondeu && (
-                              <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px' }}
-                                onClick={() => setVerRespostas(ult)}>
-                                <i className="ti ti-eye" aria-hidden="true"></i> Ver
-                              </button>
-                            )}
-                            {ult && !respondeu && !lembrado && (
-                              <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px', color: 'var(--orange)', borderColor: 'var(--orange)' }}
-                                onClick={() => enviarLembrete(ult)}>
-                                <i className="ti ti-bell" aria-hidden="true"></i> Lembrete
-                              </button>
-                            )}
-                            <SelecionarEnviarTemplate
-                              templates={templatesDisp}
-                              padrao={padrao}
-                              onEscolher={(tpl) => enviarCheckin(p, tpl)}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                        {e.lembrete_enviado_em ? (
+                          <span style={{ fontSize: 12, color: 'var(--text3)' }}>Lembrete enviado</span>
+                        ) : (
+                          <button className="btn-outline" style={{ fontSize: 12, padding: '4px 10px', color: 'var(--orange)', borderColor: 'var(--orange)' }}
+                            onClick={() => enviarLembrete(e)}>
+                            <i className="ti ti-bell" aria-hidden="true"></i> Lembrete
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
 
           {enviarParaTodas && (
@@ -440,90 +384,107 @@ async function processarAgendamentosVencidos(nutriId, agendamentos, mostraToast)
 }
 
 /* ============================================================
-   SELETOR DE TEMPLATE INLINE (dropdown ao clicar Enviar)
+   ENVIAR: escolhe o questionário → digita o nome → envia
    ============================================================ */
-function SelecionarEnviarTemplate({ templates, padrao, onEscolher }) {
-  const [aberto, setAberto] = useState(false);
-  const [abrirParaCima, setAbrirParaCima] = useState(false);
-  const btnRef = useRef(null);
+const semAcento = (t) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-  // Smart positioning: se o botão estiver perto do bottom do viewport,
-  // abre pra cima em vez de pra baixo (senão o dropdown sai da tela
-  // quando o paciente fica na última linha da tabela).
-  useEffect(() => {
-    if (!aberto || !btnRef.current) return;
-    const rect = btnRef.current.getBoundingClientRect();
-    const espacoAbaixo = window.innerHeight - rect.bottom;
-    const alturaDropdown = Math.min(templates.length * 56 + 16, 320);
-    setAbrirParaCima(espacoAbaixo < alturaDropdown + 20);
-  }, [aberto, templates.length]);
+function EnviarQuestionario({ templates, pacientes, aguardando, onEnviar }) {
+  const [selId, setSelId] = useState(null);
+  const [busca, setBusca] = useState('');
+  const [enviando, setEnviando] = useState(null);
 
-  if (templates.length === 0) {
-    return <button className="btn" disabled style={{ fontSize: 12, padding: '4px 10px', opacity: .5 }}>Sem templates</button>;
+  function escolher(t) {
+    setBusca('');
+    setSelId(selId === t.id ? null : t.id);
   }
-  if (templates.length === 1) {
-    return (
-      <button className="btn" style={{ fontSize: 12, padding: '4px 10px' }}
-        onClick={() => onEscolher(templates[0])}>
-        <i className="ti ti-send" aria-hidden="true"></i> Enviar
-      </button>
-    );
+
+  async function enviar(paciente, template) {
+    if (enviando) return;
+    setEnviando(paciente.id);
+    try {
+      if (await onEnviar(paciente, template)) { setBusca(''); setSelId(null); }
+    } finally {
+      setEnviando(null);
+    }
   }
+
+  const q = semAcento(busca);
+
   return (
-    <div style={{ position: 'relative' }}>
-      <button ref={btnRef} className="btn" style={{ fontSize: 12, padding: '4px 10px' }}
-        onClick={() => setAberto(a => !a)}>
-        <i className="ti ti-send" aria-hidden="true"></i> Enviar
-        <i className="ti ti-chevron-down" style={{ fontSize: 13, marginLeft: 2 }} aria-hidden="true"></i>
-      </button>
-      {aberto && (
-        <>
-          <div onClick={() => setAberto(false)} style={{
-            position: 'fixed', inset: 0, zIndex: 90,
-          }} />
-          <div style={{
-            position: 'absolute', right: 0,
-            ...(abrirParaCima
-              ? { bottom: '100%', marginBottom: 4 }
-              : { top: '100%', marginTop: 4 }),
-            background: 'var(--white)', border: '0.5px solid var(--border)',
-            borderRadius: 8, minWidth: 220, maxHeight: 320, zIndex: 100,
-            boxShadow: '0 4px 12px rgba(28,23,18,.1)',
-            overflow: 'hidden auto',
-          }}>
-            {templates.map(t => {
-              const isPadrao = t.id === padrao?.id;
-              return (
-                <button key={t.id}
-                  onClick={() => { setAberto(false); onEscolher(t); }}
-                  style={{
-                    width: '100%', padding: '10px 12px', textAlign: 'left',
-                    fontSize: 13, border: 'none', cursor: 'pointer',
-                    background: 'transparent', display: 'flex', alignItems: 'center', gap: 6,
-                    fontFamily: 'var(--font-sans)', borderBottom: '0.5px solid #f5f0e8',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#faf8f5'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 500 }}>{t.nome}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>
-                      {t.perguntas?.length ?? 0} perguntas
-                      {t.paciente_id && ' · personalizado'}
-                      {t.tipo === 'pre_consulta' && ' · envia no cadastro'}
-                    </div>
+    <div className="card" style={{ padding: 0 }}>
+      {templates.map((t, i) => {
+        const aberto = selId === t.id;
+        const dona = t.paciente_id && pacientes.find(p => p.id === t.paciente_id);
+        // Template personalizado só pode ir para a paciente dele
+        const achadas = !aberto || !q ? [] : pacientes
+          .filter(p => (!t.paciente_id || p.id === t.paciente_id) && semAcento(p.nome).includes(q));
+        return (
+          <div key={t.id} style={{ borderBottom: i === templates.length - 1 ? 'none' : '0.5px solid #f5f0e8' }}>
+            <button onClick={() => escolher(t)} aria-expanded={aberto} style={{
+              width: '100%', display: 'flex', alignItems: 'center', gap: 12,
+              padding: '12px 16px', textAlign: 'left', border: 'none', cursor: 'pointer',
+              background: aberto ? 'var(--bg2)' : 'transparent', color: 'inherit',
+              borderRadius: 8, fontFamily: 'var(--font-sans)',
+            }}>
+              <i className="ti ti-clipboard-text" style={{ fontSize: 18, color: 'var(--text3)' }} aria-hidden="true"></i>
+              <span style={{ flex: 1 }}>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 500 }}>{t.nome}</span>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
+                  {t.perguntas?.length ?? 0} perguntas
+                  {dona && ` · só para ${dona.nome}`}
+                  {t.tipo === 'pre_consulta' && ' · envia no cadastro'}
+                </span>
+              </span>
+              <i className={`ti ti-chevron-${aberto ? 'up' : 'down'}`} style={{ color: 'var(--text3)' }} aria-hidden="true"></i>
+            </button>
+
+            {aberto && (
+              <div style={{ padding: '12px 16px 16px' }}>
+                <input type="text" className="input-field" autoFocus autoComplete="off"
+                  aria-label="Nome da paciente"
+                  placeholder="Digite o nome da paciente"
+                  value={busca} onChange={e => setBusca(e.target.value)} />
+                {q && achadas.length === 0 && (
+                  <div style={{ fontSize: 13, color: 'var(--text3)', marginTop: 10 }}>
+                    {dona
+                      ? `Este questionário é só para ${dona.nome}.`
+                      : 'Nenhuma paciente com esse nome. Confira ou cadastre em "Cadastrar paciente".'}
                   </div>
-                  {isPadrao && (
-                    <span style={{
-                      fontSize: 10, padding: '1px 6px', borderRadius: 20,
-                      background: 'var(--orange-bg)', color: 'var(--orange)', fontWeight: 600,
-                    }}>PADRÃO</span>
-                  )}
-                </button>
-              );
-            })}
+                )}
+                {achadas.slice(0, 8).map(p => {
+                  const pendente = aguardando.find(e => e.paciente_id === p.id && e.nome === t.nome);
+                  return (
+                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+                      <div style={{
+                        width: 32, height: 32, borderRadius: '50%', flex: 'none',
+                        background: 'var(--bg2)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 12, fontWeight: 600, color: 'var(--dark)',
+                      }}>{iniciais(p.nome)}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 500 }}>{p.nome}</div>
+                        {pendente && (
+                          <div style={{ fontSize: 12, color: 'var(--orange)', marginTop: 2 }}>
+                            Já enviado em {dataBR(pendente.enviado_em)}, aguardando resposta
+                          </div>
+                        )}
+                      </div>
+                      <button className="btn" disabled={!!enviando} onClick={() => enviar(p, t)}>
+                        <i className="ti ti-send" aria-hidden="true"></i> {enviando === p.id ? 'Enviando…' : 'Enviar'}
+                      </button>
+                    </div>
+                  );
+                })}
+                {achadas.length > 8 && (
+                  <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 10 }}>
+                    Mais {achadas.length - 8}. Continue digitando para achar.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-        </>
-      )}
+        );
+      })}
     </div>
   );
 }
