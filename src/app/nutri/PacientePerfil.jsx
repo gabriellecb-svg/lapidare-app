@@ -17,6 +17,9 @@ import Suplementacao from './_Suplementacao.jsx';
 import Habitos from './_Habitos.jsx';
 import Anamnese from './_Anamnese.jsx';
 import { ManipuladosPaciente } from './Manipulados.jsx';
+import Antropometria from './_Antropometria.jsx';
+import CalculoEnergetico from './_CalculoEnergetico.jsx';
+import Exames from './_Exames.jsx';
 import PlanoManual, { imprimirPlano } from './_PlanoManual.jsx';
 import DicaJSON from '../../components/DicaJSON.jsx';
 
@@ -261,6 +264,9 @@ export default function PacientePerfil() {
           { id: 'evolucao',    label: 'Evolução',     icon: 'chart-line' },
           { id: 'anamnese',    label: 'Atendimento',  icon: 'clipboard-text' },
           { id: 'followup',    label: 'Follow-up',    icon: 'notebook' },
+          { id: 'antropometria', label: 'Antropometria', icon: 'ruler-measure' },
+          { id: 'energia',     label: 'Cálculo energético', icon: 'flame' },
+          { id: 'exames',      label: 'Exames',       icon: 'test-pipe' },
           { id: 'plano',          label: 'Plano',          icon: 'salad' },
           { id: 'substituicoes', label: 'Substituições',  icon: 'switch-horizontal' },
           { id: 'compras',     label: 'Compras',      icon: 'shopping-cart' },
@@ -295,6 +301,9 @@ export default function PacientePerfil() {
       {tab === 'evolucao' && <Evolucao pacienteId={paciente.id} paciente={paciente} nutriId={user.id} />}
       {tab === 'anamnese' && <Anamnese pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'followup' && <FollowUp pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
+      {tab === 'antropometria' && <Antropometria paciente={paciente} nutriId={user.id} />}
+      {tab === 'energia' && <CalculoEnergetico paciente={paciente} nutriId={user.id} />}
+      {tab === 'exames' && <Exames paciente={paciente} nutriId={user.id} />}
       {tab === 'suplementacao' && <Suplementacao pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'manipulados' && <ManipuladosPaciente pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'habitos' && <Habitos pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
