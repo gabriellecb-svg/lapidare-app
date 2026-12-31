@@ -810,7 +810,7 @@ function PublicarPlano({ pacienteId, nutriId, pacienteNome }) {
         <div className="card-header">
           <div>
             <div className="card-title">Publicar novo plano alimentar</div>
-            <div className="card-sub">{modo === 'manual' ? 'Monte refeição por refeição, com os valores da tabela TACO' : 'Cole o JSON da Skill 6 OU anexe um PDF — pelo menos um dos dois'}</div>
+            <div className="card-sub">{modo === 'manual' ? 'Monte refeição por refeição, com TACO, IBGE, seus alimentos e suas receitas' : 'Cole o JSON da Skill 6 OU anexe um PDF — pelo menos um dos dois'}</div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button className={modo === 'manual' ? 'btn' : 'btn-outline'} aria-pressed={modo === 'manual'} onClick={() => setModo('manual')}>Montar aqui</button>
