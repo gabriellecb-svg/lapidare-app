@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import { abrirTimbrado } from '../../lib/timbrado.js';
 import { idadeEm, avaliar } from '../../lib/antropometria.js';
 import { FORMULAS, INJURIA, ESTADO, calcularEnergia } from '../../lib/energia.js';
 import { useRegistros, Campo, Escolha, Tabela, tabelaHtml, Erro, Historico, hoje, sexoDe, numeros, grade } from './_clinico.jsx';
+import Laudos from './_Laudos.jsx';
 
 const kcal = (n) => Math.round(n).toLocaleString('pt-BR') + ' kcal';
 const sinal = (n) => (n > 0 ? '+' : '') + kcal(n);
@@ -15,6 +16,7 @@ export default function CalculoEnergetico({ paciente, nutriId }) {
   const [d, setD] = useState(novo);
   const [id, setId] = useState(null);
   const [aviso, setAviso] = useState(null);
+  const caixa = useRef(null);
   const reg = useRegistros('energia', paciente.id, nutriId);
   const antro = useRegistros('antropometria', paciente.id, nutriId);
   const muda = (x) => { setAviso(null); setD(o => ({ ...o, ...x })); };
@@ -50,6 +52,12 @@ export default function CalculoEnergetico({ paciente, nutriId }) {
     muda({ nasc: a.dados.nasc || d.nasc, v: { ...d.v, peso: n.peso ? txt(n.peso) : d.v.peso, altura: n.altura ? txt(n.altura) : d.v.altura, mlg: mlg ? txt(mlg) : '' } });
     setAviso('Dados da avaliação de ' + a.data.split('-').reverse().join('/') + '.');
   }
+  function doLaudo(x) {
+    const base = { ...d.v, ...(x.peso && { peso: x.peso }), ...(x.altura && { altura: x.altura }) };
+    muda({ nasc: x.nasc || d.nasc, sexo: x.sexo, ...(x.ger ? { formula: 'tmbmanual', atividade: '', v: { ...base, valor: txt(x.ger) } } : { v: { ...base, mlg: txt(x.mlg) } }) });
+    setAviso(x.ger ? 'Usei o gasto medido na calorimetria. Escolha o nível de atividade.' : 'Peso, altura e massa livre de gordura vieram da bioimpedância. Para usar a massa magra, escolha uma fórmula do grupo "Por massa livre de gordura".');
+    caixa.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   async function salvar() {
     if (r.falta) return setAviso(r.falta);
     if (await reg.salvar({ id, titulo: d.titulo.trim() || 'Cálculo energético', data: d.data, dados: d })) { setId(null); setAviso('Cálculo salvo.'); }
@@ -66,7 +74,8 @@ export default function CalculoEnergetico({ paciente, nutriId }) {
   return (
     <>
       <Erro texto={reg.erro} />
-      <div className="card" style={{ padding: 18 }}>
+      <Laudos paciente={paciente} reg={reg} onUsar={doLaudo} />
+      <div ref={caixa} className="card" style={{ padding: 18, scrollMarginTop: 80 }}>
         <div className="card-title">{id ? 'Editar cálculo' : 'Novo cálculo energético'}</div>
         <div className="card-sub" style={{ marginBottom: 14 }}>Só você vê. Nada daqui vai para a paciente.</div>
         <div style={grade}>
@@ -102,7 +111,7 @@ export default function CalculoEnergetico({ paciente, nutriId }) {
           {id && <button className="btn-outline" onClick={() => { setId(null); setD(o => ({ ...novo(), v: { peso: o.v.peso, altura: o.v.altura } })); }}>Cancelar edição</button>}
         </div>
       </div>
-      <Historico titulo="Cálculos salvos" itens={reg.lista} onExcluir={reg.excluir} onPdf={x => pdf(x.dados)} onAbrir={x => { setId(x.id); setD(x.dados); setAviso(null); window.scrollTo(0, 0); }}
+      <Historico titulo="Cálculos salvos" itens={reg.lista.filter(x => !x.dados.exame)} onExcluir={reg.excluir} onPdf={x => pdf(x.dados)} onAbrir={x => { setId(x.id); setD(x.dados); setAviso(null); caixa.current?.scrollIntoView({ block: 'start' }); }}
         resumo={x => { const y = conta(x.dados); return y.f?.nome + (y.r.falta ? '' : ' · ' + kcal(y.r.get)); }} />
     </>
   );

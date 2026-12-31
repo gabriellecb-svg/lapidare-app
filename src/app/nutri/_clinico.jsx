@@ -30,9 +30,10 @@ export function useRegistros(tipo, pacienteId, nutriId) {
     await carregar(); return true;
   }
   async function excluir(r) {
-    if (!window.confirm('Excluir "' + r.titulo + '"?')) return;
+    if (!window.confirm('Excluir "' + r.titulo + '"?')) return false;
     const { error } = await supabase.from('registros_clinicos').delete().eq('id', r.id);
-    if (error) falhou(error); else carregar();
+    if (error) { falhou(error); return false; }
+    carregar(); return true;
   }
   return { lista: lista ?? [], carregando: lista === null, erro, salvar, excluir };
 }
