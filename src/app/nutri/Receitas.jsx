@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { abrirTimbrado, esc } from '../../lib/timbrado.js';
 import { useSession } from '../../lib/session.jsx';
 import { Aviso, Janela } from './Manipulados.jsx';
 import { BuscaAlimento, SeletorMedida, CAMPOS, limpa, num, r1, br, mini, comMedida, linhaIngrediente, esquecerMeus } from './_alimentos.jsx';
@@ -150,21 +151,18 @@ function Importar({ receitas, alimentos, nutriId, onClose, onPronto }) {
   );
 }
 
-function imprimir(r, nutri) {
-  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const w = window.open('', '_blank');
-  if (!w) return window.alert('O navegador bloqueou a janela. Permita pop-ups para imprimir.');
-  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(r.nome) + '</title><style>body{font:15px/1.6 Arial,sans-serif;color:#222;max-width:680px;margin:40px auto;padding:0 24px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}ul{margin:0;padding-left:20px}p{white-space:pre-wrap;margin:0}footer{margin-top:40px;color:#555;font-size:13px}</style></head><body><h1>' + esc(r.nome) + '</h1>'
-    + (r.rendimento ? '<div>Rende ' + esc(br(r.rendimento)) + (num(r.rendimento) > 1 ? ' porções' : ' porção') + (r.porcao_g ? ' de ' + esc(br(r.porcao_g)) + ' g' : '') + '</div>' : '')
-    + (r.ingredientes?.length ? '<h2>Ingredientes</h2><ul>' + r.ingredientes.map(i => '<li>' + esc(linhaIngrediente(i)) + '</li>').join('') + '</ul>' : '') + (r.preparo ? '<h2>Modo de preparo</h2><p>' + esc(r.preparo) + '</p>' : '')
-    + '<footer>' + esc(nutri?.nome) + ' · Nutricionista' + (nutri?.crn ? ' · CRN ' + esc(nutri.crn) : '') + '</footer></body></html>');
-  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+function imprimir(r) {
+  abrirTimbrado({
+    titulo: r.nome, meta: [r.rendimento && 'Rende ' + br(r.rendimento) + (num(r.rendimento) > 1 ? ' porções' : ' porção') + (r.porcao_g ? ' de ' + br(r.porcao_g) + ' g' : '')],
+    corpo: (r.ingredientes?.length ? '<section><h2>Ingredientes</h2><ul>' + r.ingredientes.map(i => '<li>' + esc(linhaIngrediente(i)) + '</li>').join('') + '</ul></section>' : '')
+      + (r.preparo ? '<section class="longa"><h2>Modo de preparo</h2><div class="texto">' + esc(r.preparo) + '</div></section>' : ''),
+  });
 }
 
 const Macros = ({ v, g }) => <>{Math.round(v.k * g / 100)} kcal · P {br(v.p * g / 100)} g · C {br(v.c * g / 100)} g · G {br(v.l * g / 100)} g</>;
 
 export default function Receitas() {
-  const { user, profile } = useSession();
+  const { user } = useSession();
   const [aba, setAba] = useState('receitas');
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(null);
@@ -233,7 +231,7 @@ export default function Receitas() {
                   {x.medidas?.map(m => <div key={m.n}>{comMedida(m, 1).medida}: {br(m.g)} g</div>)}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
                     <button className="btn-outline" onClick={() => setEditor(x)}>Editar</button>
-                    {ehReceita && <button className="btn-outline" onClick={() => imprimir(x, profile)}>Imprimir ou salvar PDF</button>}
+                    {ehReceita && <button className="btn-outline" onClick={() => imprimir(x)}>Imprimir ou salvar PDF</button>}
                     <button className="btn-outline" style={{ color: 'var(--red)' }} onClick={() => excluir(x)}>Excluir</button>
                   </div>
                 </div>
