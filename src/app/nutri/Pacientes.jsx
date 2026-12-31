@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase.js';
 import { useSession } from '../../lib/session.jsx';
 import { dataBR, iniciais } from '../../lib/utils.js';
 import ImportarCsv from './_ImportarCsv.jsx';
+import PacientesAntigos from './_PacientesAntigos.jsx';
 
 export default function Pacientes() {
   const navigate = useNavigate();
@@ -212,6 +213,8 @@ export default function Pacientes() {
           </table>
         </div>
       )}
+
+      <PacientesAntigos busca={busca} />
     </>
   );
 }
