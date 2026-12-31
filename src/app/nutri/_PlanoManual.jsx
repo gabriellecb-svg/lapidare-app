@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { abrirTimbrado, esc } from '../../lib/timbrado.js';
 import { BuscaAlimento, SeletorMedida, num, r1, br, comMedida, esquecerMeus } from './_alimentos.jsx';
 
 const novoId = () => Math.random().toString(36).slice(2);
@@ -208,17 +209,15 @@ export default function PlanoManual({ pacienteId, nutriId, inicial, onPublicado 
 }
 
 /* Folha para imprimir ou salvar em PDF */
-export function imprimirPlano(plano, paciente, nutri) {
-  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const w = window.open('', '_blank');
-  if (!w) return window.alert('O navegador bloqueou a janela. Permita pop-ups para imprimir.');
+export function imprimirPlano(plano, paciente) {
   const d = plano.dados, m = d.macros ?? {}, sub = (s) => (typeof s === 'string' ? s : [s?.nome, s?.qty].filter(Boolean).join(' · '));
-  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Plano alimentar - ' + esc(paciente) + '</title><style>'
-    + 'body{font:15px/1.5 Arial,sans-serif;color:#222;max-width:720px;margin:36px auto;padding:0 24px}h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 6px}section{break-inside:avoid;border-top:1px solid #ccc;padding:14px 0}ul{margin:0;padding-left:20px}li{margin:4px 0}small{color:#555;display:block}</style></head><body>'
-    + '<h1>' + esc(nutri?.nome) + '</h1><div>Nutricionista' + (nutri?.crn ? ' · CRN ' + esc(nutri.crn) : '') + '</div><p><b>Plano alimentar de ' + esc(paciente) + '</b><br>' + new Date(plano.publicado_em).toLocaleDateString('pt-BR')
-    + (m.kcal ? '<br>' + esc(m.kcal) + ' kcal · proteína ' + esc(br(m.prot_g ?? 0)) + ' g · carboidrato ' + esc(br(m.cho_g ?? 0)) + ' g · gordura ' + esc(br(m.lip_g ?? 0)) + ' g' : '') + (m.agua_l ? '<br>Água: ' + esc(br(m.agua_l)) + ' L por dia' : '') + '</p>'
-    + d.refeicoes.map(r => '<section><h2>' + (r.horario ? esc(r.horario) + ' · ' : '') + esc(r.nome) + '</h2><ul>' + (r.alimentos ?? []).map(a => '<li>' + esc(a.nome) + (a.qty ? ': ' + esc(a.qty) : '') + (a.subs?.length ? '<small>Pode trocar por: ' + a.subs.map(s => esc(sub(s))).join('; ') + '</small>' : '') + '</li>').join('') + '</ul>' + (r.obs ? '<p>' + esc(r.obs) + '</p>' : '') + '</section>').join('')
-    + [...new Map(d.refeicoes.flatMap(r => r.alimentos ?? []).filter(a => a.receita).map(a => [a.nome, a.receita])).entries()].map(([n, r]) => '<section><h2>Receita: ' + esc(n) + '</h2>' + (r.ingredientes.length ? '<ul>' + r.ingredientes.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : '') + '<p style="white-space:pre-wrap">' + esc(r.preparo) + '</p></section>').join('')
-    + '</body></html>');
-  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+  const receitas = [...new Map(d.refeicoes.flatMap(r => r.alimentos ?? []).filter(a => a.receita).map(a => [a.nome, a.receita])).entries()];
+  abrirTimbrado({
+    titulo: 'Plano alimentar', paciente,
+    meta: ['<b>Data:</b> ' + new Date(plano.publicado_em).toLocaleDateString('pt-BR'),
+      m.kcal && esc(m.kcal) + ' kcal · proteína ' + esc(br(m.prot_g ?? 0)) + ' g · carboidrato ' + esc(br(m.cho_g ?? 0)) + ' g · gordura ' + esc(br(m.lip_g ?? 0)) + ' g',
+      m.agua_l && 'Água: ' + esc(br(m.agua_l)) + ' L por dia'],
+    corpo: d.refeicoes.map(r => '<section><h2>' + (r.horario ? esc(r.horario) + ' · ' : '') + esc(r.nome) + '</h2><ul>' + (r.alimentos ?? []).map(a => '<li>' + esc(a.nome) + (a.qty ? ': ' + esc(a.qty) : '') + (a.subs?.length ? '<small>Pode trocar por: ' + a.subs.map(s => esc(sub(s))).join('; ') + '</small>' : '') + '</li>').join('') + '</ul>' + (r.obs ? '<p>' + esc(r.obs) + '</p>' : '') + '</section>').join('')
+      + receitas.map(([n, r]) => '<section><h2>Receita: ' + esc(n) + '</h2>' + (r.ingredientes.length ? '<ul>' + r.ingredientes.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : '') + '<p class="texto">' + esc(r.preparo) + '</p></section>').join(''),
+  });
 }
