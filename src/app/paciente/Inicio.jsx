@@ -348,7 +348,7 @@ export default function Inicio() {
             </div>
             <div className="serif" style={{ fontSize: 18, lineHeight: 1.1, marginBottom: 2 }}>
               {checkinPendente.nome
-                || (checkinPendente.tipo === 'pre_consulta' ? 'Antes da nossa primeira consulta' : 'Sua Dra. pediu um questionário')}
+                || (checkinPendente.tipo === 'pre_consulta' ? 'Antes da nossa primeira consulta' : 'Sua nutri enviou um questionário')}
             </div>
             <div style={{ fontSize: 11, color: ckUrgente ? 'var(--ink)' : 'var(--muted)', opacity: ckUrgente ? .8 : 1 }}>
               Toque para responder
@@ -532,7 +532,7 @@ export default function Inicio() {
             <i className="ti ti-message-circle" style={{ fontSize: 14, color: 'var(--gold-deep)' }}></i>
             <span style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 500 }}>Chat</span>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--muted)' }}>Falar com a Dra.</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>Falar com a Gabrielle</div>
         </div>
       </div>
     </>
