@@ -39,7 +39,7 @@ import PrescricoesPaciente from './app/paciente/Prescricoes.jsx';
 import ChatPaciente from './app/paciente/Chat.jsx';
 import Checkin from './app/paciente/Checkin.jsx';
 import EbooksPaciente from './app/paciente/Ebooks.jsx';
-import SuplementosPaciente from './app/paciente/Suplementos.jsx';
+import MinhaSuplementacao from './app/paciente/MinhaSuplementacao.jsx';
 import HabitosPaciente from './app/paciente/Habitos.jsx';
 
 export default function App() {
@@ -90,7 +90,7 @@ export default function App() {
             <Route path="/paciente/prescricoes" element={<PrescricoesPaciente />} />
             <Route path="/paciente/chat" element={<ChatPaciente />} />
             <Route path="/paciente/ebooks" element={<EbooksPaciente />} />
-            <Route path="/paciente/suplementos" element={<SuplementosPaciente />} />
+            <Route path="/paciente/suplementos" element={<MinhaSuplementacao />} />
             <Route path="/paciente/habitos" element={<HabitosPaciente />} />
             <Route path="/paciente/checkin/:envioId" element={<Checkin />} />
           </Route>
