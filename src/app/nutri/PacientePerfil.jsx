@@ -9,6 +9,7 @@ import {
   omitColunasFaltantes,
 } from '../../lib/utils.js';
 import { TEMPLATE_PADRAO } from '../../lib/checkinDefault.js';
+import { avisarPaciente } from '../../lib/avisarPaciente.js';
 import CheckinForm from '../../components/CheckinForm.jsx';
 import Evolucao from './_Evolucao.jsx';
 import FollowUp from './_FollowUp.jsx';
@@ -345,16 +346,17 @@ function CheckinPersonalizado({ pacienteId, nutriId, pacienteNome }) {
     setBusy(true);
     // Inclui nome + tipo (herdado do template) — antes vinha só perguntas,
     // resultando em título genérico na tela da paciente e categorização errada.
-    const { error } = await supabase.from('checkin_envios').insert({
+    const { data: novo, error } = await supabase.from('checkin_envios').insert({
       nutri_id: nutriId,
       paciente_id: pacienteId,
       nome: tpl.nome ?? 'Questionário',
       tipo: tpl.tipo === 'pre_consulta' ? 'pre_consulta' : 'recorrente',
       perguntas: tpl.perguntas,
-    });
+    }).select('id').single();
+    if (error) { setBusy(false); return setAviso({ tipo: 'erro', msg: error.message }); }
+    const r = await avisarPaciente(novo.id);
     setBusy(false);
-    if (error) return setAviso({ tipo: 'erro', msg: error.message });
-    setAviso({ tipo: 'ok', msg: `Questionário "${tpl.nome}" enviado para ${pacienteNome.split(' ')[0]}.` });
+    setAviso({ tipo: 'ok', msg: `Questionário "${tpl.nome}" enviado para ${pacienteNome.split(' ')[0]}${r.ok ? ', com aviso por e-mail.' : `. O e-mail não saiu: ${r.motivo}.`}` });
     carregar();
   }
 
@@ -364,7 +366,8 @@ function CheckinPersonalizado({ pacienteId, nutriId, pacienteNome }) {
       .update({ lembrete_enviado_em: new Date().toISOString() })
       .eq('id', envio.id);
     if (error) return setAviso({ tipo: 'erro', msg: error.message });
-    setAviso({ tipo: 'ok', msg: 'Lembrete enviado.' });
+    const r = await avisarPaciente(envio.id, { lembrete: true });
+    setAviso({ tipo: 'ok', msg: r.ok ? 'Lembrete enviado por e-mail.' : `Lembrete no app. O e-mail não saiu: ${r.motivo}.` });
     carregar();
   }
 
