@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { abrirTimbrado, esc, perguntaHtml } from '../../lib/timbrado.js';
 import { dataBR } from '../../lib/utils.js';
 import { ANAMNESE_LAPIDARE, QFA_LAPIDARE, RECORDATORIO_LAPIDARE, formatarRespostaAnamnese } from '../../lib/anamneseDefault.js';
 import DicaJSON from '../../components/DicaJSON.jsx';
@@ -413,59 +414,10 @@ function ModalVer({ a, pacienteNome, onClose }) {
   const respostas = a.respostas ?? {};
 
   function baixarPDF() {
-    const secoesHtml = (a.estrutura?.secoes ?? []).map(s => {
-      const perguntasHtml = (s.perguntas ?? []).map(p => `
-        <div style="margin-bottom: 12px;">
-          <div style="font-size: 12px; color: #2b2b2b; font-weight: 500; margin-bottom: 4px;">
-            ${escapeHtml(p.pergunta)}
-          </div>
-          <div style="font-size: 13px; color: #4a3828; background: #faf7f2; padding: 8px 12px; border-radius: 4px;">
-            ${escapeHtml(formatarRespostaAnamnese(p, respostas[p.id]))}
-          </div>
-        </div>`).join('');
-      return `
-        <div style="margin-bottom: 22px; page-break-inside: avoid;">
-          <h2 style="font-size: 13px; color: #a08456; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e3dcce; padding-bottom: 6px; margin-bottom: 12px;">
-            ${escapeHtml(s.titulo)}
-          </h2>
-          ${perguntasHtml}
-        </div>`;
-    }).join('');
-
-    const html = `<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <title>Atendimento · ${escapeHtml(pacienteNome ?? '—')}</title>
-  <style>
-    @page { size: A4; margin: 18mm; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-           color: #2b2b2b; max-width: 720px; margin: 0 auto; padding: 20px; }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    .meta { font-size: 12px; color: #888; margin-bottom: 24px; }
-    .header { border-bottom: 2px solid #c9a96e; padding-bottom: 12px; margin-bottom: 22px; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>${escapeHtml(a.titulo)}</h1>
-    <div class="meta">
-      Paciente: <strong>${escapeHtml(pacienteNome ?? '—')}</strong><br>
-      Data: ${escapeHtml(dataBR(a.data))}
-    </div>
-  </div>
-  ${secoesHtml}
-  <div style="margin-top: 30px; font-size: 10px; color: #aaa; text-align: center;">
-    Gerado pela Lapidare
-  </div>
-  <script>window.onload = () => setTimeout(() => window.print(), 400);</script>
-</body>
-</html>`;
-
-    const win = window.open('', '_blank');
-    if (!win) { alert('Permita pop-ups pra gerar o PDF.'); return; }
-    win.document.write(html);
-    win.document.close();
+    abrirTimbrado({
+      titulo: a.titulo, paciente: pacienteNome, meta: ['<b>Data:</b> ' + dataBR(a.data)],
+      corpo: (a.estrutura?.secoes ?? []).map(s => '<section class="longa"><h2>' + esc(s.titulo) + '</h2>' + (s.perguntas ?? []).map(p => perguntaHtml(p.pergunta, formatarRespostaAnamnese(p, respostas[p.id]))).join('') + '</section>').join(''),
+    });
   }
 
   return (
@@ -531,14 +483,6 @@ function ModalShell({ title, subtitle, children, onClose, large }) {
     </div>
   );
 }
-
-function escapeHtml(s) {
-  if (s === null || s === undefined) return '';
-  return String(s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
 
 /* ──────────────────────────────────────────────────────────────
    CONSTRUTOR DE MODELO (visual + JSON + gerenciar)
