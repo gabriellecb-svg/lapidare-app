@@ -261,6 +261,20 @@ export default function Plano() {
                   </>
                 );
               })()}
+
+              {al.receita && (
+                <>
+                  <button className="subs-toggle" onClick={() => toggleSubs(`r-${ri}-${ai}`)}>
+                    <i className="ti ti-chef-hat" style={{ fontSize: 12 }} aria-hidden="true"></i> {openSubs[`r-${ri}-${ai}`] ? 'Fechar receita' : 'Ver receita'}
+                  </button>
+                  {openSubs[`r-${ri}-${ai}`] && (
+                    <div className="subs-list" style={{ fontSize: 13, lineHeight: 1.6 }}>
+                      {al.receita.ingredientes?.map((g, gi) => <div key={gi}>• {g}</div>)}
+                      <div style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{al.receita.preparo}</div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           ))}
 
