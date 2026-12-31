@@ -392,6 +392,7 @@ function EnviarQuestionario({ templates, pacientes, aguardando, onEnviar }) {
   const [selId, setSelId] = useState(null);
   const [busca, setBusca] = useState('');
   const [enviando, setEnviando] = useState(null);
+  const [previa, setPrevia] = useState(null);
 
   function escolher(t) {
     setBusca('');
@@ -420,23 +421,30 @@ function EnviarQuestionario({ templates, pacientes, aguardando, onEnviar }) {
           .filter(p => (!t.paciente_id || p.id === t.paciente_id) && semAcento(p.nome).includes(q));
         return (
           <div key={t.id} style={{ borderBottom: i === templates.length - 1 ? 'none' : '0.5px solid #f5f0e8' }}>
-            <button onClick={() => escolher(t)} aria-expanded={aberto} style={{
-              width: '100%', display: 'flex', alignItems: 'center', gap: 12,
-              padding: '12px 16px', textAlign: 'left', border: 'none', cursor: 'pointer',
-              background: aberto ? 'var(--bg2)' : 'transparent', color: 'inherit',
-              borderRadius: 8, fontFamily: 'var(--font-sans)',
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: '10px 12px', flexWrap: 'wrap',
+              padding: '12px 16px', borderRadius: 8,
+              background: aberto ? 'var(--bg2)' : 'transparent',
             }}>
               <i className="ti ti-clipboard-text" style={{ fontSize: 18, color: 'var(--text3)' }} aria-hidden="true"></i>
-              <span style={{ flex: 1 }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 500 }}>{t.nome}</span>
-                <span style={{ display: 'block', fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
+              <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 500 }}>{t.nome}</div>
+                <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
                   {t.perguntas?.length ?? 0} perguntas
                   {dona && ` · só para ${dona.nome}`}
                   {t.tipo === 'pre_consulta' && ' · envia no cadastro'}
-                </span>
-              </span>
-              <i className={`ti ti-chevron-${aberto ? 'up' : 'down'}`} style={{ color: 'var(--text3)' }} aria-hidden="true"></i>
-            </button>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn-outline" onClick={() => setPrevia(t)} aria-label={`Visualizar ${t.nome}`}>
+                  <i className="ti ti-eye" aria-hidden="true"></i> Visualizar
+                </button>
+                <button className="btn" onClick={() => escolher(t)} aria-expanded={aberto}
+                  aria-label={`Escolher paciente para ${t.nome}`}>
+                  <i className="ti ti-user" aria-hidden="true"></i> Escolher paciente
+                </button>
+              </div>
+            </div>
 
             {aberto && (
               <div style={{ padding: '12px 16px 16px' }}>
@@ -485,6 +493,20 @@ function EnviarQuestionario({ templates, pacientes, aguardando, onEnviar }) {
           </div>
         );
       })}
+
+      {previa && (
+        <ModalShell title={previa.nome} subtitle="É assim que a paciente vai ver." onClose={() => setPrevia(null)} large>
+          <div style={{ background: '#f7f3ee', borderRadius: 12, padding: '8px 0' }}>
+            <CheckinForm perguntas={previa.perguntas} valores={{}} onChange={() => {}} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+            <button className="btn-outline" onClick={() => setPrevia(null)}>Fechar</button>
+            <button className="btn" onClick={() => { setBusca(''); setSelId(previa.id); setPrevia(null); }}>
+              <i className="ti ti-user" aria-hidden="true"></i> Escolher paciente
+            </button>
+          </div>
+        </ModalShell>
+      )}
     </div>
   );
 }
