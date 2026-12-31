@@ -186,7 +186,7 @@ export default function Login() {
 
         {/* Tabs — escondidas no modo forgot pra focar a UX */}
         <div style={{
-          display: mode === 'forgot' ? 'none' : 'flex',
+          display: 'none', // cadastro de nutri fechado: a conta da Gabrielle já existe
           gap: 2, background: 'var(--bg-deep)',
           borderRadius: 10, padding: 3, marginBottom: 18
         }}>
@@ -228,12 +228,12 @@ export default function Login() {
 
           {/* Link "Esqueci minha senha" só aparece no modo signin */}
           {mode === 'signin' && (
-            <div style={{ textAlign: 'right', marginTop: -6, marginBottom: 12 }}>
+            <div style={{ textAlign: 'center', marginTop: 2, marginBottom: 16 }}>
               <button type="button"
                 onClick={() => { setMode('forgot'); setErro(null); setAviso(null); }}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
-                  fontSize: 11, color: 'var(--gold-deep)', padding: 0,
+                  fontSize: 14, fontWeight: 500, color: 'var(--ink)', padding: '6px 10px',
                   textDecoration: 'underline', fontFamily: 'var(--font-sans)',
                 }}>
                 Esqueci minha senha
@@ -294,6 +294,14 @@ export default function Login() {
             </button>
           )}
         </form>
+        <p style={{ fontSize: 13, color: 'var(--ink-soft)', textAlign: 'center', marginTop: 18, lineHeight: 1.6 }}>
+          Problemas para entrar? Me chama no WhatsApp:<br />
+          <a href="https://wa.me/5584996517605?text=Oi%2C%20Gabrielle!%20Preciso%20de%20ajuda%20para%20entrar%20no%20app."
+            target="_blank" rel="noopener noreferrer"
+            style={{ color: 'var(--ink)', fontWeight: 600, textDecoration: 'underline' }}>
+            (84) 99651-7605
+          </a>
+        </p>
         <BrandFooter />
       </div>
     </div>
