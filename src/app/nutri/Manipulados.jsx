@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { abrirTimbrado, esc } from '../../lib/timbrado.js';
 import { useSession } from '../../lib/session.jsx';
 import { dataBR } from '../../lib/utils.js';
 
@@ -200,15 +201,11 @@ export default function Manipulados() {
 
 /* ── Impressão: abre a folha pronta para imprimir ou salvar em PDF ── */
 function imprimir(itens, paciente, nutri) {
-  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const w = window.open('', '_blank');
-  if (!w) return window.alert('O navegador bloqueou a janela. Permita pop-ups para imprimir.');
-  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prescrição - ' + esc(paciente) + '</title><style>'
-    + 'body{font:15px/1.6 Arial,sans-serif;color:#222;max-width:700px;margin:40px auto;padding:0 24px}h1{font-size:20px;margin:0}h2{font-size:16px;margin:26px 0 6px}pre{font:14px/1.6 Consolas,monospace;white-space:pre-wrap;margin:0}section{break-inside:avoid}.ass{margin-top:80px;text-align:center}.ass span{border-top:1px solid #222;padding:6px 40px 0;display:inline-block}</style></head><body>'
-    + '<h1>' + esc(nutri?.nome) + '</h1><div>Nutricionista' + (nutri?.crn ? ' · CRN ' + esc(nutri.crn) : '') + '</div><p><b>Paciente:</b> ' + esc(paciente) + '<br><b>Data:</b> ' + new Date().toLocaleDateString('pt-BR') + '</p>'
-    + itens.map(f => '<section><h2>' + esc(f.nome) + '</h2><pre>' + esc(f.texto) + '</pre></section>').join('')
-    + '<div class="ass"><span>' + esc(nutri?.nome) + '</span></div></body></html>');
-  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+  abrirTimbrado({
+    titulo: 'Prescrição', paciente, meta: ['<b>Data:</b> ' + new Date().toLocaleDateString('pt-BR')],
+    corpo: itens.map(f => '<section><h2>' + esc(f.nome) + '</h2><div class="texto">' + esc(f.texto) + '</div></section>').join('')
+      + '<div class="ass"><span>' + esc(nutri?.nome) + '<br>Nutricionista' + (nutri?.crn ? ' · CRN ' + esc(nutri.crn) : '') + '</span></div>',
+  });
 }
 
 /* ── Aba Manipulados no perfil da paciente ── */
