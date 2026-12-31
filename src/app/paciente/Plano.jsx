@@ -173,8 +173,10 @@ export default function Plano() {
         </div>
       )}
 
-      {/* Macros */}
-      <div className="card" style={{ padding: '14px 16px' }}>
+      {/* Macros (a nutri pode esconder) */}
+      {plano.ocultar_macros ? (plano.macros?.agua_l && (
+        <div className="card" style={{ padding: '14px 16px', fontSize: 13 }}>💧 Água: {plano.macros.agua_l} L por dia</div>
+      )) : <div className="card" style={{ padding: '14px 16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <span style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 500 }}>
             Macros do dia
@@ -195,10 +197,10 @@ export default function Plano() {
         ))}
         {(plano.macros?.agua_l || plano.macros?.fibras_g) && (
           <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>
-            💧 Meta: {plano.macros.agua_l}L · 🌾 Fibras: {plano.macros.fibras_g}g
+            {[plano.macros.agua_l && `💧 Meta: ${plano.macros.agua_l}L`, plano.macros.fibras_g && `🌾 Fibras: ${plano.macros.fibras_g}g`].filter(Boolean).join(' · ')}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Progresso */}
       {total > 0 && (
