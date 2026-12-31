@@ -15,6 +15,8 @@ import Evolucao from './_Evolucao.jsx';
 import FollowUp from './_FollowUp.jsx';
 import Suplementacao from './_Suplementacao.jsx';
 import MinhaSuplementacao from './_MinhaSuplementacao.jsx';
+import AbasFicha from './_AbasFicha.jsx';
+import AreasFicha from './_AreasFicha.jsx';
 import Habitos from './_Habitos.jsx';
 import Anamnese from './_Anamnese.jsx';
 import { ManipuladosPaciente } from './Manipulados.jsx';
@@ -255,50 +257,9 @@ export default function PacientePerfil() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div style={{
-        display: 'flex', gap: 2, background: 'var(--bg2)',
-        borderRadius: 10, padding: 3, marginBottom: 16,
-        overflowX: 'auto', scrollbarWidth: 'thin',
-      }}>
-        {[
-          { id: 'evolucao',    label: 'Evolução',     icon: 'chart-line' },
-          { id: 'anamnese',    label: 'Atendimento',  icon: 'clipboard-text' },
-          { id: 'followup',    label: 'Follow-up',    icon: 'notebook' },
-          { id: 'antropometria', label: 'Antropometria', icon: 'ruler-measure' },
-          { id: 'energia',     label: 'Cálculo energético', icon: 'flame' },
-          { id: 'exames',      label: 'Exames',       icon: 'test-pipe' },
-          { id: 'plano',          label: 'Plano',          icon: 'salad' },
-          { id: 'substituicoes', label: 'Substituições',  icon: 'switch-horizontal' },
-          { id: 'compras',     label: 'Compras',      icon: 'shopping-cart' },
-          { id: 'suplementacao', label: 'Suplementação', icon: 'pill' },
-          { id: 'manipulados',   label: 'Manipulados',   icon: 'flask' },
-          { id: 'habitos',       label: 'Hábitos',       icon: 'checklist' },
-          { id: 'prescricoes', label: 'Prescrições',  icon: 'file-text' },
-          { id: 'ebooks',      label: 'E-books',      icon: 'book-2' },
-          { id: 'avaliacao',   label: 'Avaliação',    icon: 'ruler-measure' },
-          { id: 'checkin',     label: 'Check-in',     icon: 'clipboard-check' },
-        ].map(t => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            style={{
-              flex: '0 0 auto',
-              padding: '7px 12px', fontSize: 13, fontWeight: 500,
-              borderRadius: 8, border: 'none', cursor: 'pointer',
-              color: tab === t.id ? 'var(--dark)' : 'var(--text3)',
-              background: tab === t.id ? 'var(--white)' : 'transparent',
-              boxShadow: tab === t.id ? 'var(--shadow-sm, 0 1px 2px rgba(0,0,0,.05))' : 'none',
-              fontFamily: 'var(--font-sans)',
-              whiteSpace: 'nowrap',
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-            }}>
-            <i className={`ti ti-${t.icon}`} style={{ fontSize: 14 }} aria-hidden="true"></i>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <AbasFicha tab={tab} onAba={setTab} />
 
+      <AreasFicha key={paciente.id} tab={tab} paciente={paciente} nutriId={user.id} onAba={setTab} />
       {tab === 'evolucao' && <Evolucao pacienteId={paciente.id} paciente={paciente} nutriId={user.id} />}
       {tab === 'anamnese' && <Anamnese pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'followup' && <FollowUp pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSession } from '../../lib/session.jsx';
 import { abrirTimbrado, esc } from '../../lib/timbrado.js';
 import { limpa } from './_alimentos.jsx';
-import { useRegistros, Campo, Erro, Historico, hoje } from './_clinico.jsx';
+import { useRegistros, semArea, Campo, Erro, Historico, hoje } from './_clinico.jsx';
 
 const EXAMES = {
   'Sangue e ferro': ['Hemograma completo', 'Ferro sérico', 'Ferritina', 'Transferrina', 'Índice de saturação de transferrina', 'Capacidade total de ligação do ferro', 'Receptor solúvel de transferrina', 'Hepcidina', 'Hemossiderina'],
@@ -33,7 +33,7 @@ export default function Exames({ paciente, nutriId }) {
   const [id, setId] = useState(null);
   const [aviso, setAviso] = useState(null);
   const reg = useRegistros('exames', paciente.id, nutriId);
-  const mod = useRegistros('modelo_exames', null, nutriId);
+  const todos = useRegistros('modelo_exames', null, nutriId), mod = { ...todos, lista: semArea(todos.lista) };
   const marcar = (x) => { setAviso(null); setItens(l => (l.includes(x) ? l.filter(y => y !== x) : [...l, x])); };
   const q = limpa(busca), grupos = Object.entries(EXAMES).map(([g, l]) => [g, l.filter(x => limpa(g + ' ' + x).includes(q))]).filter(([, l]) => l.length);
   const existe = Object.values(EXAMES).flat().some(x => limpa(x) === q) || itens.some(x => limpa(x) === q);

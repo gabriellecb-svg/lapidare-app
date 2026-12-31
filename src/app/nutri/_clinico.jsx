@@ -9,20 +9,26 @@ export const sexoDe = (p) => (p.sexo === 'masculino' ? 'M' : 'F');
 export const numeros = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, num(v)]));
 export const grade = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 };
 
-export function useRegistros(tipo, pacienteId, nutriId) {
+/* As áreas novas (prontuário, orientações, documentos...) usam a mesma tabela, com o nome da área dentro de "dados" */
+export const useArea = (area, pacienteId, nutriId) => useRegistros('energia', pacienteId, nutriId, area);
+export const useModelos = (area, nutriId) => useRegistros('modelo_exames', null, nutriId, area);
+export const semArea = (l) => l.filter(x => !x.dados.area);
+
+export function useRegistros(tipo, pacienteId, nutriId, area) {
   const [lista, setLista] = useState(null);
   const [erro, setErro] = useState(null);
   const falhou = (e) => { const t = /registros_clinicos/.test(e.message) && /find|exist/.test(e.message) ? 'Guardar ainda não está ligado: falta criar a tabela no banco (supabase/delta-registros-clinicos.sql). Os cálculos e o PDF já funcionam.' : e.message; setErro(t); return t; };
   async function carregar() {
     let q = supabase.from('registros_clinicos').select('*').eq('tipo', tipo).eq('nutri_id', nutriId);
     if (pacienteId) q = q.eq('paciente_id', pacienteId);
+    if (area) q = q.eq('dados->>area', area);
     const { data, error } = await q.order('data', { ascending: false }).order('created_at', { ascending: false });
     if (error) falhou(error); else setErro(null);
     setLista(data ?? []);
   }
-  useEffect(() => { carregar(); }, [tipo, pacienteId, nutriId]);
+  useEffect(() => { carregar(); }, [tipo, pacienteId, nutriId, area]);
   async function salvar(r) {
-    const linha = { titulo: r.titulo, data: r.data || hoje(), dados: r.dados };
+    const linha = { titulo: r.titulo, data: r.data || hoje(), dados: area ? { ...r.dados, area } : r.dados };
     const { error } = r.id
       ? await supabase.from('registros_clinicos').update({ ...linha, updated_at: new Date().toISOString() }).eq('id', r.id)
       : await supabase.from('registros_clinicos').insert({ ...linha, tipo, nutri_id: nutriId, paciente_id: pacienteId ?? null });

@@ -111,7 +111,7 @@ export default function CalculoEnergetico({ paciente, nutriId }) {
           {id && <button className="btn-outline" onClick={() => { setId(null); setD(o => ({ ...novo(), v: { peso: o.v.peso, altura: o.v.altura } })); }}>Cancelar edição</button>}
         </div>
       </div>
-      <Historico titulo="Cálculos salvos" itens={reg.lista.filter(x => !x.dados.exame)} onExcluir={reg.excluir} onPdf={x => pdf(x.dados)} onAbrir={x => { setId(x.id); setD(x.dados); setAviso(null); caixa.current?.scrollIntoView({ block: 'start' }); }}
+      <Historico titulo="Cálculos salvos" itens={reg.lista.filter(x => !x.dados.exame && !x.dados.area)} onExcluir={reg.excluir} onPdf={x => pdf(x.dados)} onAbrir={x => { setId(x.id); setD(x.dados); setAviso(null); caixa.current?.scrollIntoView({ block: 'start' }); }}
         resumo={x => { const y = conta(x.dados); return y.f?.nome + (y.r.falta ? '' : ' · ' + kcal(y.r.get)); }} />
     </>
   );
