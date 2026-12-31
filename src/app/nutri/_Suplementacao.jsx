@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import { dataBR } from '../../lib/utils.js';
 
-export default function Suplementacao({ pacienteId, nutriId, pacienteNome }) {
+export default function Suplementacao({ pacienteId, nutriId, pacienteNome, soPdf }) {
   const [suplementos, setSuplementos] = useState(null);
   const [logs, setLogs] = useState([]);
   const [pdfs, setPdfs] = useState([]);
@@ -122,15 +122,16 @@ export default function Suplementacao({ pacienteId, nutriId, pacienteNome }) {
       <div className="card">
         <div className="card-header">
           <div>
-            <div className="card-title">Suplementação de {pacienteNome?.split(' ')[0] ?? 'paciente'}</div>
-            <div className="card-sub">Lista pra ela checar todo dia + PDF da prescrição</div>
+            <div className="card-title">{soPdf ? 'Suplementação em PDF' : `Suplementação de ${pacienteNome?.split(' ')[0] ?? 'paciente'}`}</div>
+            <div className="card-sub">{soPdf ? 'Documentos que aparecem em Prescrições para a paciente' : 'Lista pra ela checar todo dia + PDF da prescrição'}</div>
           </div>
-          <button className="btn" onClick={() => setEditar({ novo: true, nome: '', dose: '', horario: '', obs: '', ativo: true })}>
+          {!soPdf && <button className="btn" onClick={() => setEditar({ novo: true, nome: '', dose: '', horario: '', obs: '', ativo: true })}>
             <i className="ti ti-plus" aria-hidden="true"></i> Novo suplemento
-          </button>
+          </button>}
         </div>
 
         <div className="card-body">
+          {!soPdf && <>
           {/* Aderência */}
           {aderencia !== null && (
             <div style={{
@@ -206,6 +207,8 @@ export default function Suplementacao({ pacienteId, nutriId, pacienteNome }) {
               ))}
             </div>
           )}
+
+          </>}
 
           {/* PDF da prescrição */}
           <div style={{
