@@ -16,6 +16,7 @@ import FollowUp from './_FollowUp.jsx';
 import Suplementacao from './_Suplementacao.jsx';
 import Habitos from './_Habitos.jsx';
 import Anamnese from './_Anamnese.jsx';
+import { ManipuladosPaciente } from './Manipulados.jsx';
 import DicaJSON from '../../components/DicaJSON.jsx';
 
 export default function PacientePerfil() {
@@ -263,6 +264,7 @@ export default function PacientePerfil() {
           { id: 'substituicoes', label: 'Substituições',  icon: 'switch-horizontal' },
           { id: 'compras',     label: 'Compras',      icon: 'shopping-cart' },
           { id: 'suplementacao', label: 'Suplementação', icon: 'pill' },
+          { id: 'manipulados',   label: 'Manipulados',   icon: 'flask' },
           { id: 'habitos',       label: 'Hábitos',       icon: 'checklist' },
           { id: 'prescricoes', label: 'Prescrições',  icon: 'file-text' },
           { id: 'ebooks',      label: 'E-books',      icon: 'book-2' },
@@ -293,6 +295,7 @@ export default function PacientePerfil() {
       {tab === 'anamnese' && <Anamnese pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'followup' && <FollowUp pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'suplementacao' && <Suplementacao pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
+      {tab === 'manipulados' && <ManipuladosPaciente pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'habitos' && <Habitos pacienteId={paciente.id} nutriId={user.id} pacienteNome={paciente.nome} />}
       {tab === 'plano' && <PublicarPlano pacienteId={paciente.id} nutriId={user.id} />}
       {tab === 'substituicoes' && <PublicarSubstituicoes pacienteId={paciente.id} nutriId={user.id} />}
