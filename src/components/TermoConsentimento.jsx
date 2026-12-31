@@ -4,7 +4,7 @@ import { useSession } from '../lib/session.jsx';
 
 // Versão do termo. Se atualizar o texto abaixo, incrementa a versão
 // e todas as pacientes precisam aceitar de novo.
-export const TERMO_VERSAO = '1.1';
+export const TERMO_VERSAO = '1.2';
 
 const TERMO_HTML = `
 <h3>1. Sobre este aplicativo</h3>
@@ -51,7 +51,8 @@ const TERMO_HTML = `
   <li>Retirar este consentimento.</li>
 </ul>
 <p>
-  É só falar pelo chat ou pelo e-mail nutrigabybarbosa@gmail.com. Alguns
+  É só falar pelo chat, pelo e-mail nutrigabybarbosa@gmail.com ou pelo
+  WhatsApp (84) 99651-7605. Alguns
   registros do atendimento podem precisar ser guardados pelo prazo que a lei
   e o conselho profissional exigem.
 </p>
