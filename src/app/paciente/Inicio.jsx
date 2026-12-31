@@ -490,7 +490,9 @@ export default function Inicio() {
             <i className="ti ti-salad" style={{ fontSize: 14, color: 'var(--green)' }}></i>
             <span style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 500 }}>Plano</span>
           </div>
-          {plano ? (
+          {plano?.ocultar_macros ? (
+            <div className="serif" style={{ fontSize: 18, lineHeight: 1.2 }}>{plano.refeicoes?.length ?? 0} refeições</div>
+          ) : plano ? (
             <>
               <div className="serif" style={{ fontSize: 22, lineHeight: 1 }}>
                 {plano.macros?.kcal}<span style={{ fontSize: 11, color: 'var(--muted)', marginLeft: 2 }}>kcal</span>
